@@ -96,6 +96,36 @@ class FirestoreService {
   // Availability slots
   // ---------------------------------------------------------------------------
 
+  /// Records the person's agreement to the privacy policy and terms.
+  ///
+  /// Used both at sign-up and by an older account that has no consent record
+  /// yet. The security rules accept this write once and never again.
+  Future<void> recordConsent(String uid) async {
+    await _users.doc(uid).update({
+      'consentAccepted': true,
+      'consentVersion': AppConstants.consentVersion,
+      'consentAcceptedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  /// The slots a patient may see: free ones only.
+  ///
+  /// A booked slot is not readable by other people, so the patient view asks
+  /// Firestore for available slots and never receives the booking fields.
+  Stream<List<TimeSlotModel>> availableSlotsForDoctor(String doctorId) {
+    return _slots
+        .where('doctorId', isEqualTo: doctorId)
+        .where('status', isEqualTo: 'available')
+        .orderBy('startTime')
+        .snapshots()
+        .map((snapshot) {
+      return snapshot.docs
+          .map((doc) => TimeSlotModel.fromMap(doc.id, doc.data()))
+          .where((slot) => !slot.isPast)
+          .toList();
+    });
+  }
+
   Stream<List<TimeSlotModel>> slotsForDoctor(
     String doctorId, {
     bool onlyAvailable = false,

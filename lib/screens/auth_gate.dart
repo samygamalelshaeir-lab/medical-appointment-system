@@ -7,6 +7,7 @@ import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
 import '../utils/error_messages.dart';
 import '../widgets/state_widgets.dart';
+import 'consent_gate_screen.dart';
 import 'login_screen.dart';
 import 'main_shell.dart';
 
@@ -74,6 +75,11 @@ class AuthGate extends StatelessWidget {
                   ),
                 ),
               );
+            }
+
+            // An account with no consent record has to agree first.
+            if (!user.consentAccepted) {
+              return ConsentGateScreen(user: user);
             }
 
             return MainShell(user: user);

@@ -36,7 +36,7 @@ class DoctorDetailsScreen extends StatelessWidget {
         actions: const [LanguageToggle()],
       ),
       body: StreamBuilder<List<TimeSlotModel>>(
-        stream: service.slotsForDoctor(doctor.uid),
+        stream: service.availableSlotsForDoctor(doctor.uid),
         builder: (context, snapshot) {
           final slots = snapshot.data ?? [];
           final availableSlots =

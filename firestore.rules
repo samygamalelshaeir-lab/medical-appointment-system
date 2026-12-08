@@ -50,9 +50,26 @@ service cloud.firestore {
         && request.auth.uid == uid
         && request.resource.data.get('role', '') == resource.data.get('role', '')
         && request.resource.data.get('email', '') == resource.data.get('email', '')
-        && request.resource.data.get('consentAccepted', false) == resource.data.get('consentAccepted', false)
-        && request.resource.data.get('consentVersion', '') == resource.data.get('consentVersion', '')
-        && request.resource.data.get('consentAcceptedAt', null) == resource.data.get('consentAcceptedAt', null);
+        && (
+          // An ordinary profile edit leaves the consent record untouched.
+          (
+            request.resource.data.get('consentAccepted', false) == resource.data.get('consentAccepted', false)
+            && request.resource.data.get('consentVersion', '') == resource.data.get('consentVersion', '')
+            && request.resource.data.get('consentAcceptedAt', null) == resource.data.get('consentAcceptedAt', null)
+          )
+          // An account that predates the policy may accept it exactly once,
+          // and that write may touch nothing else.
+          ||
+          (
+            resource.data.get('consentAccepted', false) == false
+            && request.resource.data.consentAccepted == true
+            && request.resource.data.consentVersion is string
+            && request.resource.data.consentAcceptedAt == request.time
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+              ['consentAccepted', 'consentVersion', 'consentAcceptedAt']
+            )
+          )
+        );
 
       allow delete: if false;
     }
@@ -86,7 +103,15 @@ service cloud.firestore {
     // patient may take a free slot for themselves and give it back when they
     // cancel, and may do nothing else with it.
     match /availability_slots/{slotId} {
-      allow get, list: if true;
+      // A free slot is public: that is the doctor's advertised availability.
+      // A booked slot is not, so the patient who took it is not visible to
+      // anyone else. Its doctor and its own patient can still read it.
+      allow get: if resource.data.status == 'available'
+        || (signedIn() && resource.data.doctorId == request.auth.uid)
+        || (signedIn() && resource.data.bookedBy == request.auth.uid);
+
+      allow list: if resource.data.status == 'available'
+        || (signedIn() && resource.data.doctorId == request.auth.uid);
 
       allow create: if isDoctor()
         && request.resource.data.doctorId == request.auth.uid

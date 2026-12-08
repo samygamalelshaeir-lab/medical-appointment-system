@@ -164,9 +164,8 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                 ),
                 const SizedBox(height: 12),
                 StreamBuilder<List<TimeSlotModel>>(
-                  stream: _service.slotsForDoctor(
+                  stream: _service.availableSlotsForDoctor(
                     appointment.doctorId,
-                    onlyAvailable: true,
                   ),
                   builder: (context, snapshot) {
                     if (snapshot.connectionState == ConnectionState.waiting) {
