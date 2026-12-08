@@ -4,6 +4,13 @@ class AppConstants {
   static const String slotsCollection = 'availability_slots';
   static const String appointmentsCollection = 'appointments';
 
+  /// The account that may verify doctors. The security rules allow the
+  /// verified flag to be changed by this address only.
+  static const String adminEmail = 'samygamalelshaeir@gmail.com';
+
+  /// Version of the privacy policy and terms a person accepts at sign-up.
+  static const String consentVersion = '2026-12-09';
+
   static const String rolePatient = 'patient';
   static const String roleDoctor = 'doctor';
 

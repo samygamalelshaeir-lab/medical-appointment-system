@@ -37,6 +37,7 @@ class AuthService {
     required String phone,
     required String role,
     String specialty = 'General Medicine',
+    bool consentAccepted = false,
   }) async {
     final credential = await _auth.createUserWithEmailAndPassword(
       email: email.trim(),
@@ -55,6 +56,8 @@ class AuthService {
       email: email.trim(),
       phone: phone.trim(),
       role: role,
+      consentAccepted: consentAccepted,
+      consentVersion: AppConstants.consentVersion,
     );
 
     try {

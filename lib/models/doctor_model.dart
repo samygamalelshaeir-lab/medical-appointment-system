@@ -11,6 +11,10 @@ class DoctorModel {
   final double rating;
   final bool isAvailable;
 
+  /// Set by the app owner once the doctor's identity has been checked. Only
+  /// verified doctors are shown to patients.
+  final bool isVerified;
+
   const DoctorModel({
     required this.uid,
     required this.name,
@@ -23,6 +27,7 @@ class DoctorModel {
     this.consultationFee = 0,
     this.rating = 0,
     this.isAvailable = true,
+    this.isVerified = false,
   });
 
   factory DoctorModel.fromMap(String uid, Map<String, dynamic> map) {
@@ -38,9 +43,13 @@ class DoctorModel {
       consultationFee: (map['consultationFee'] as num?)?.toDouble() ?? 0,
       rating: (map['rating'] as num?)?.toDouble() ?? 0,
       isAvailable: map['isAvailable'] as bool? ?? true,
+      isVerified: map['isVerified'] as bool? ?? false,
     );
   }
 
+  /// The fields a doctor may write about themselves. The verified flag is
+  /// deliberately absent: only the app owner sets it, and the security rules
+  /// reject a write that changes it.
   Map<String, dynamic> toMap() {
     return {
       'name': name,
@@ -67,6 +76,7 @@ class DoctorModel {
     double? consultationFee,
     double? rating,
     bool? isAvailable,
+    bool? isVerified,
   }) {
     return DoctorModel(
       uid: uid,
@@ -80,6 +90,7 @@ class DoctorModel {
       consultationFee: consultationFee ?? this.consultationFee,
       rating: rating ?? this.rating,
       isAvailable: isAvailable ?? this.isAvailable,
+      isVerified: isVerified ?? this.isVerified,
     );
   }
 }

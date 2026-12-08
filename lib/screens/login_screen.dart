@@ -6,6 +6,7 @@ import '../utils/error_messages.dart';
 import '../utils/validators.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/language_toggle.dart';
+import 'legal_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -149,6 +150,18 @@ class _LoginScreenState extends State<LoginScreen> {
                           );
                         },
                   child: Text(l.noAccountRegister),
+                ),
+                const SizedBox(height: 4),
+                TextButton(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const LegalScreen(),
+                      ),
+                    );
+                  },
+                  child: Text(l.legalAndPrivacy),
                 ),
               ],
             ),

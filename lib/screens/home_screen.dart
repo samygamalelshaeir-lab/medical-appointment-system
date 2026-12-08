@@ -103,7 +103,7 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           StreamBuilder<List<DoctorModel>>(
-            stream: service.doctorsStream(),
+            stream: service.doctorsStream(verifiedOnly: user.isPatient),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Padding(

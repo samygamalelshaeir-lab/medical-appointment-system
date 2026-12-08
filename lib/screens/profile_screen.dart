@@ -13,6 +13,8 @@ import '../utils/validators.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/language_toggle.dart';
 import '../widgets/state_widgets.dart';
+import 'admin_verify_screen.dart';
+import 'legal_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final UserModel user;
@@ -39,6 +41,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _isAvailable = true;
   bool _isSaving = false;
   bool _initialized = false;
+
+  bool get _isOwner =>
+      (_authService.currentUser?.email ?? '').toLowerCase() ==
+      AppConstants.adminEmail;
 
   @override
   void initState() {
@@ -251,6 +257,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                       ],
                     ),
+                  ),
+                ),
+                Card(
+                  child: Column(
+                    children: [
+                      ListTile(
+                        leading: const Icon(Icons.privacy_tip_outlined),
+                        title: Text(l.privacyPolicyTitle),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const LegalScreen(),
+                            ),
+                          );
+                        },
+                      ),
+                      ListTile(
+                        leading: const Icon(Icons.description_outlined),
+                        title: Text(l.termsTitle),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  const LegalScreen(showTermsFirst: true),
+                            ),
+                          );
+                        },
+                      ),
+                      if (_isOwner)
+                        ListTile(
+                          leading: const Icon(Icons.verified_user_outlined),
+                          title: Text(l.verifyDoctorsTitle),
+                          subtitle: Text(l.verifyDoctorsSubtitle),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AdminVerifyScreen(),
+                              ),
+                            );
+                          },
+                        ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 24),

@@ -29,9 +29,23 @@ class DoctorCard extends StatelessWidget {
           radius: 28,
           child: Text(initials.toUpperCase()),
         ),
-        title: Text(
-          l.drName(doctor.name),
-          style: const TextStyle(fontWeight: FontWeight.bold),
+        title: Row(
+          children: [
+            Flexible(
+              child: Text(
+                l.drName(doctor.name),
+                style: const TextStyle(fontWeight: FontWeight.bold),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (doctor.isVerified) ...[
+              const SizedBox(width: 6),
+              Tooltip(
+                message: l.verifiedBadge,
+                child: const Icon(Icons.verified, size: 18, color: Colors.blue),
+              ),
+            ],
+          ],
         ),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

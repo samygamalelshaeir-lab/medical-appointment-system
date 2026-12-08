@@ -68,6 +68,24 @@ class DoctorDetailsScreen extends StatelessWidget {
                                   style: Theme.of(context).textTheme.titleLarge,
                                 ),
                                 Text(specialtyLabel(doctor.specialty, l)),
+                                if (doctor.isVerified)
+                                  Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.verified,
+                                        size: 16,
+                                        color: Colors.blue,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        l.verifiedBadge,
+                                        style: const TextStyle(
+                                          color: Colors.blue,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 Row(
                                   children: [
                                     const Icon(

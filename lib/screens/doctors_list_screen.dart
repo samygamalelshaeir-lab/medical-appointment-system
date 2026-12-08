@@ -99,9 +99,22 @@ class _DoctorsListScreenState extends State<DoctorsListScreen> {
               ],
             ),
           ),
+          if (widget.user.isPatient)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
+              child: Row(
+                children: [
+                  const Icon(Icons.verified, size: 16, color: Colors.blue),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(l.verifiedOnlyNote)),
+                ],
+              ),
+            ),
           Expanded(
             child: StreamBuilder<List<DoctorModel>>(
-              stream: _service.doctorsStream(),
+              stream: _service.doctorsStream(
+                verifiedOnly: widget.user.isPatient,
+              ),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const LoadingView();

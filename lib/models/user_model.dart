@@ -10,6 +10,15 @@ class UserModel {
   final String role;
   final DateTime? createdAt;
 
+  /// True when the person ticked the consent box before the account existed.
+  final bool consentAccepted;
+
+  /// The version of the privacy policy and terms they accepted.
+  final String consentVersion;
+
+  /// When they accepted them.
+  final DateTime? consentAcceptedAt;
+
   const UserModel({
     required this.uid,
     required this.name,
@@ -17,6 +26,9 @@ class UserModel {
     required this.phone,
     required this.role,
     this.createdAt,
+    this.consentAccepted = false,
+    this.consentVersion = '',
+    this.consentAcceptedAt,
   });
 
   bool get isDoctor => role == AppConstants.roleDoctor;
@@ -30,6 +42,9 @@ class UserModel {
       phone: map['phone'] as String? ?? '',
       role: map['role'] as String? ?? AppConstants.rolePatient,
       createdAt: _toDateTime(map['createdAt']),
+      consentAccepted: map['consentAccepted'] as bool? ?? false,
+      consentVersion: map['consentVersion'] as String? ?? '',
+      consentAcceptedAt: _toDateTime(map['consentAcceptedAt']),
     );
   }
 
@@ -42,6 +57,11 @@ class UserModel {
       'createdAt': createdAt == null
           ? FieldValue.serverTimestamp()
           : Timestamp.fromDate(createdAt!),
+      'consentAccepted': consentAccepted,
+      'consentVersion': consentVersion,
+      'consentAcceptedAt': consentAcceptedAt == null
+          ? FieldValue.serverTimestamp()
+          : Timestamp.fromDate(consentAcceptedAt!),
     };
   }
 
@@ -58,6 +78,9 @@ class UserModel {
       phone: phone ?? this.phone,
       role: role ?? this.role,
       createdAt: createdAt,
+      consentAccepted: consentAccepted,
+      consentVersion: consentVersion,
+      consentAcceptedAt: consentAcceptedAt,
     );
   }
 

@@ -8,6 +8,7 @@ import '../utils/specialty_labels.dart';
 import '../utils/validators.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/language_toggle.dart';
+import 'legal_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -28,6 +29,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String _role = AppConstants.rolePatient;
   String _specialty = AppConstants.specialties.first;
   bool _isLoading = false;
+  bool _consentAccepted = false;
 
   @override
   void dispose() {
@@ -42,6 +44,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
     final l = AppLocalizations.of(context);
+    if (!_consentAccepted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l.consentRequired)),
+      );
+      return;
+    }
     setState(() => _isLoading = true);
     try {
       await _authService.register(
@@ -51,6 +59,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         phone: _phoneController.text,
         role: _role,
         specialty: _specialty,
+        consentAccepted: _consentAccepted,
       );
       if (!mounted) return;
       Navigator.popUntil(context, (route) => route.isFirst);
@@ -179,7 +188,40 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     return null;
                   },
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Checkbox(
+                      value: _consentAccepted,
+                      onChanged: (value) {
+                        setState(() => _consentAccepted = value ?? false);
+                      },
+                    ),
+                    Expanded(
+                      child: InkWell(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const LegalScreen(),
+                            ),
+                          );
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          child: Text(
+                            l.consentAgree,
+                            style: const TextStyle(
+                              decoration: TextDecoration.underline,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
                 ElevatedButton(
                   onPressed: _isLoading ? null : _register,
                   child: _isLoading

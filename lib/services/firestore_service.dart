@@ -57,12 +57,22 @@ class FirestoreService {
     }
   }
 
-  Stream<List<DoctorModel>> doctorsStream() {
+  /// Doctor profiles in name order. [verifiedOnly] is what a patient gets:
+  /// only the doctors whose identity the app owner has checked.
+  Stream<List<DoctorModel>> doctorsStream({bool verifiedOnly = false}) {
     return _doctors.orderBy('name').snapshots().map((snapshot) {
-      return snapshot.docs
+      final doctors = snapshot.docs
           .map((doc) => DoctorModel.fromMap(doc.id, doc.data()))
           .toList();
+      if (!verifiedOnly) return doctors;
+      return doctors.where((doctor) => doctor.isVerified).toList();
     });
+  }
+
+  /// Marks a doctor as verified, or removes the mark. Only the owner account
+  /// may do this; the security rules reject the write for anybody else.
+  Future<void> setDoctorVerified(String doctorId, bool verified) async {
+    await _doctors.doc(doctorId).update({'isVerified': verified});
   }
 
   Stream<DoctorModel?> doctorStream(String uid) {

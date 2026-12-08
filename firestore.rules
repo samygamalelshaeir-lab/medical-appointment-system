@@ -1,58 +1,106 @@
 rules_version = '2';
 
+// Security rules for the Medical Appointment System.
+//
+// The shape of every rule below comes from one sentence: a patient sees their
+// own appointments, a doctor sees the appointments addressed to them, and
+// everybody else sees nothing. Doctor profiles and their published slots are
+// public information, because a patient has to be able to find a doctor before
+// signing up. Everything that is not explicitly allowed is denied.
 service cloud.firestore {
   match /databases/{database}/documents {
+
     function signedIn() {
       return request.auth != null;
     }
 
-    function currentUser() {
+    function profile() {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
     }
 
     function isPatient() {
-      return signedIn() && currentUser().role == 'patient';
+      return signedIn() && profile().role == 'patient';
     }
 
     function isDoctor() {
-      return signedIn() && currentUser().role == 'doctor';
+      return signedIn() && profile().role == 'doctor';
     }
 
-    // User account profiles. A user can read, create, and edit only their
-    // own profile. Public doctor information lives in the doctors collection.
+    // The app owner. Only this account may flip the verified flag on a doctor.
+    function isOwner() {
+      return signedIn()
+        && request.auth.token.email == 'samygamalelshaeir@gmail.com';
+    }
+
+    // A user profile is private: its owner reads and writes it, nobody else.
+    // The consent fields are written once at registration and never changed,
+    // and the role cannot be switched after the account exists.
     match /users/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
-      allow create: if signedIn() && request.auth.uid == uid;
-      allow update: if signedIn() && request.auth.uid == uid;
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if false;
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role in ['patient', 'doctor']
+        && request.resource.data.consentAccepted == true
+        && request.resource.data.consentVersion is string
+        && request.resource.data.consentAcceptedAt == request.time;
+
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.get('role', '') == resource.data.get('role', '')
+        && request.resource.data.get('email', '') == resource.data.get('email', '')
+        && request.resource.data.get('consentAccepted', false) == resource.data.get('consentAccepted', false)
+        && request.resource.data.get('consentVersion', '') == resource.data.get('consentVersion', '')
+        && request.resource.data.get('consentAcceptedAt', null) == resource.data.get('consentAcceptedAt', null);
+
       allow delete: if false;
     }
 
-    // Public doctor profiles. Only the owning doctor may write a profile.
+    // Doctor profiles are public: anyone can read them so a patient can look
+    // before signing up. The doctor writes their own profile but cannot mark
+    // themselves verified; only the owner account can change that one field.
     match /doctors/{doctorId} {
-      allow read: if signedIn();
-      allow create: if isDoctor() && request.auth.uid == doctorId;
-      allow update: if isDoctor() && request.auth.uid == doctorId;
+      allow get, list: if true;
+
+      allow create: if isDoctor()
+        && request.auth.uid == doctorId
+        && request.resource.data.get('isVerified', false) == false;
+
+      allow update: if
+        (
+          isDoctor()
+          && request.auth.uid == doctorId
+          && request.resource.data.get('isVerified', false) == resource.data.get('isVerified', false)
+        )
+        ||
+        (
+          isOwner()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isVerified'])
+        );
+
       allow delete: if false;
     }
 
-    // Availability slots.
-    // - Doctors create and delete their own available slots.
-    // - A patient may book an available slot only for themselves.
-    // - A patient may free their own booked slot when cancelling.
-    // - The owning doctor may also update a slot, for example when
-    //   cancelling an appointment from the doctor side.
+    // Published availability is public too. A doctor owns their slots. A
+    // patient may take a free slot for themselves and give it back when they
+    // cancel, and may do nothing else with it.
     match /availability_slots/{slotId} {
-      allow read: if signedIn();
+      allow get, list: if true;
 
       allow create: if isDoctor()
         && request.resource.data.doctorId == request.auth.uid
-        && request.resource.data.status == 'available';
+        && request.resource.data.status == 'available'
+        && request.resource.data.bookedBy == null
+        && request.resource.data.appointmentId == null;
 
       allow update: if
         (
           isDoctor()
           && resource.data.doctorId == request.auth.uid
           && request.resource.data.doctorId == resource.data.doctorId
+          && request.resource.data.startTime == resource.data.startTime
+          && request.resource.data.endTime == resource.data.endTime
         )
         ||
         (
@@ -63,6 +111,7 @@ service cloud.firestore {
           && request.resource.data.doctorId == resource.data.doctorId
           && request.resource.data.startTime == resource.data.startTime
           && request.resource.data.endTime == resource.data.endTime
+          && request.resource.data.isOnline == resource.data.isOnline
         )
         ||
         (
@@ -82,9 +131,11 @@ service cloud.firestore {
         && resource.data.status == 'available';
     }
 
-    // Appointments are visible only to their patient and doctor.
+    // An appointment belongs to exactly two people: its patient and its
+    // doctor. There is no rule that lets anyone read or list every
+    // appointment, so a query without a patientId or doctorId filter fails.
     match /appointments/{appointmentId} {
-      allow read: if signedIn()
+      allow get, list: if signedIn()
         && (
           resource.data.patientId == request.auth.uid
           || resource.data.doctorId == request.auth.uid
@@ -92,24 +143,45 @@ service cloud.firestore {
 
       allow create: if isPatient()
         && request.resource.data.patientId == request.auth.uid
-        && request.resource.data.status == 'upcoming';
+        && request.resource.data.status == 'upcoming'
+        && request.resource.data.approval == 'pending'
+        && request.resource.data.createdAt == request.time;
 
-      allow update: if signedIn()
-        && (
-          resource.data.patientId == request.auth.uid
-          || resource.data.doctorId == request.auth.uid
+      // The patient may cancel, move to another slot or edit the reason.
+      // The doctor may only accept, reject, complete or confirm the fee.
+      allow update: if
+        (
+          isPatient()
+          && resource.data.patientId == request.auth.uid
+          && request.resource.data.patientId == resource.data.patientId
+          && request.resource.data.doctorId == resource.data.doctorId
+          && request.resource.data.patientName == resource.data.patientName
+          && request.resource.data.doctorName == resource.data.doctorName
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['status', 'slotId', 'dateTime', 'endTime', 'isOnline', 'meetingUrl', 'approval', 'reason']
+          )
         )
-        && request.resource.data.patientId == resource.data.patientId
-        && request.resource.data.doctorId == resource.data.doctorId;
+        ||
+        (
+          isDoctor()
+          && resource.data.doctorId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['approval', 'status', 'feeReceived']
+          )
+        );
 
-      // Only a cancelled appointment record can be removed, and only by
-      // its own patient or doctor.
+      // Only a cancelled appointment can be removed, by its own two people.
       allow delete: if signedIn()
         && resource.data.status == 'cancelled'
         && (
           resource.data.patientId == request.auth.uid
           || resource.data.doctorId == request.auth.uid
         );
+    }
+
+    // Nothing else in this database is readable or writable by a client.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
