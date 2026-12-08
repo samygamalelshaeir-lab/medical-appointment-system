@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/gen/app_localizations.dart';
+import '../models/clinic_model.dart';
 import '../models/doctor_model.dart';
 import '../models/user_model.dart';
 import '../services/firestore_service.dart';
 import '../utils/constants.dart';
 import '../utils/error_messages.dart';
 import '../utils/specialty_labels.dart';
+import '../widgets/clinic_brand.dart';
 import '../widgets/doctor_card.dart';
 import '../widgets/language_toggle.dart';
 import '../widgets/state_widgets.dart';
 import 'doctor_details_screen.dart';
 
-class DoctorsListScreen extends StatefulWidget {
+class DoctorsListScreen extends StatelessWidget {
   final UserModel user;
   final String? initialSpecialty;
   final String? initialSearch;
@@ -25,14 +27,45 @@ class DoctorsListScreen extends StatefulWidget {
   });
 
   @override
-  State<DoctorsListScreen> createState() => _DoctorsListScreenState();
+  Widget build(BuildContext context) {
+    return ClinicEntryBuilder(
+      builder: (context, clinic) => _DoctorsListView(
+        user: user,
+        clinic: clinic,
+        initialSpecialty: initialSpecialty,
+        initialSearch: initialSearch,
+      ),
+    );
+  }
 }
 
-class _DoctorsListScreenState extends State<DoctorsListScreen> {
+class _DoctorsListView extends StatefulWidget {
+  final UserModel user;
+  final ClinicModel? clinic;
+  final String? initialSpecialty;
+  final String? initialSearch;
+
+  const _DoctorsListView({
+    required this.user,
+    required this.clinic,
+    this.initialSpecialty,
+    this.initialSearch,
+  });
+
+  @override
+  State<_DoctorsListView> createState() => _DoctorsListViewState();
+}
+
+class _DoctorsListViewState extends State<_DoctorsListView> {
   final _service = FirestoreService();
   final _searchController = TextEditingController();
   String? _specialty;
   bool _availableOnly = false;
+
+  late final Stream<List<DoctorModel>> _doctors = _service.doctorsStream(
+    verifiedOnly: widget.user.isPatient,
+    clinicId: widget.clinic?.id,
+  );
 
   @override
   void initState() {
@@ -50,10 +83,13 @@ class _DoctorsListScreenState extends State<DoctorsListScreen> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    final clinic = widget.clinic;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.doctorsTitle),
+        title: clinic == null
+            ? Text(l.doctorsTitle)
+            : ClinicBrandTitle(clinic: clinic),
         actions: const [LanguageToggle()],
       ),
       body: Column(
@@ -112,9 +148,7 @@ class _DoctorsListScreenState extends State<DoctorsListScreen> {
             ),
           Expanded(
             child: StreamBuilder<List<DoctorModel>>(
-              stream: _service.doctorsStream(
-                verifiedOnly: widget.user.isPatient,
-              ),
+              stream: _doctors,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const LoadingView();

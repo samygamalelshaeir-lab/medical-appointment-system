@@ -7,6 +7,10 @@ class DoctorModel {
   final String bio;
   final String clinicName;
   final String clinicAddress;
+
+  /// The clinic this doctor belongs to, so a clinic's page lists its own
+  /// doctors. Empty when the doctor has not been attached to one yet.
+  final String clinicId;
   final double consultationFee;
   final double rating;
   final bool isAvailable;
@@ -24,6 +28,7 @@ class DoctorModel {
     this.bio = '',
     this.clinicName = '',
     this.clinicAddress = '',
+    this.clinicId = '',
     this.consultationFee = 0,
     this.rating = 0,
     this.isAvailable = true,
@@ -40,6 +45,7 @@ class DoctorModel {
       bio: map['bio'] as String? ?? '',
       clinicName: map['clinicName'] as String? ?? '',
       clinicAddress: map['clinicAddress'] as String? ?? '',
+      clinicId: map['clinicId'] as String? ?? '',
       consultationFee: (map['consultationFee'] as num?)?.toDouble() ?? 0,
       rating: (map['rating'] as num?)?.toDouble() ?? 0,
       isAvailable: map['isAvailable'] as bool? ?? true,
@@ -59,6 +65,7 @@ class DoctorModel {
       'bio': bio,
       'clinicName': clinicName,
       'clinicAddress': clinicAddress,
+      'clinicId': clinicId,
       'consultationFee': consultationFee,
       'rating': rating,
       'isAvailable': isAvailable,
@@ -73,6 +80,7 @@ class DoctorModel {
     String? bio,
     String? clinicName,
     String? clinicAddress,
+    String? clinicId,
     double? consultationFee,
     double? rating,
     bool? isAvailable,
@@ -87,6 +95,7 @@ class DoctorModel {
       bio: bio ?? this.bio,
       clinicName: clinicName ?? this.clinicName,
       clinicAddress: clinicAddress ?? this.clinicAddress,
+      clinicId: clinicId ?? this.clinicId,
       consultationFee: consultationFee ?? this.consultationFee,
       rating: rating ?? this.rating,
       isAvailable: isAvailable ?? this.isAvailable,

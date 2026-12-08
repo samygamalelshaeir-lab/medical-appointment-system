@@ -3,6 +3,7 @@ class AppConstants {
   static const String doctorsCollection = 'doctors';
   static const String slotsCollection = 'availability_slots';
   static const String appointmentsCollection = 'appointments';
+  static const String clinicsCollection = 'clinics';
 
   /// The account that may verify doctors. The security rules allow the
   /// verified flag to be changed by this address only.

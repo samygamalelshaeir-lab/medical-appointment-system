@@ -93,10 +93,32 @@ service cloud.firestore {
         ||
         (
           isOwner()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isVerified'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['isVerified', 'clinicId', 'clinicName']
+          )
         );
 
       allow delete: if false;
+    }
+
+    // A clinic is the branded entry a customer buys: its name, logo, contact
+    // details, working hours and prices are public, exactly like a doctor's
+    // profile, because a patient opens the clinic's own link before signing
+    // in. Only the app owner creates, edits or deletes a clinic.
+    match /clinics/{clinicId} {
+      allow get, list: if true;
+
+      allow create: if isOwner()
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.active is bool;
+
+      allow update: if isOwner()
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.active is bool;
+
+      allow delete: if isOwner();
     }
 
     // Published availability is public too. A doctor owns their slots. A

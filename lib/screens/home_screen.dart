@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/gen/app_localizations.dart';
+import '../models/clinic_model.dart';
 import '../models/doctor_model.dart';
 import '../models/user_model.dart';
 import '../services/firestore_service.dart';
 import '../utils/constants.dart';
 import '../utils/error_messages.dart';
 import '../utils/specialty_labels.dart';
+import '../widgets/clinic_brand.dart';
 import '../widgets/doctor_card.dart';
 import '../widgets/language_toggle.dart';
 import '../widgets/state_widgets.dart';
@@ -20,12 +22,41 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return ClinicEntryBuilder(
+      builder: (context, clinic) => _HomeView(user: user, clinic: clinic),
+    );
+  }
+}
+
+class _HomeView extends StatefulWidget {
+  final UserModel user;
+  final ClinicModel? clinic;
+
+  const _HomeView({required this.user, required this.clinic});
+
+  @override
+  State<_HomeView> createState() => _HomeViewState();
+}
+
+class _HomeViewState extends State<_HomeView> {
+  final _service = FirestoreService();
+
+  // Built once: a clinic link shows that clinic's doctors, not the directory.
+  late final Stream<List<DoctorModel>> _doctors = _service.doctorsStream(
+    verifiedOnly: widget.user.isPatient,
+    clinicId: widget.clinic?.id,
+  );
+
+  @override
+  Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final service = FirestoreService();
+    final user = widget.user;
+    final clinic = widget.clinic;
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l.appTitle),
+        title:
+            clinic == null ? Text(l.appTitle) : ClinicBrandTitle(clinic: clinic),
         actions: const [LanguageToggle()],
       ),
       body: ListView(
@@ -37,6 +68,10 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(l.homeSubtitle),
+          if (clinic != null) ...[
+            const SizedBox(height: 20),
+            ClinicHeaderCard(clinic: clinic),
+          ],
           const SizedBox(height: 20),
           TextField(
             readOnly: true,
@@ -80,6 +115,10 @@ class HomeScreen extends StatelessWidget {
               );
             }).toList(),
           ),
+          if (clinic != null && clinic.services.isNotEmpty) ...[
+            const SizedBox(height: 28),
+            ClinicServicesCard(clinic: clinic),
+          ],
           const SizedBox(height: 28),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -103,7 +142,7 @@ class HomeScreen extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           StreamBuilder<List<DoctorModel>>(
-            stream: service.doctorsStream(verifiedOnly: user.isPatient),
+            stream: _doctors,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Padding(

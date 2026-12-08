@@ -13,6 +13,7 @@ import '../utils/validators.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/language_toggle.dart';
 import '../widgets/state_widgets.dart';
+import 'admin_clinics_screen.dart';
 import 'admin_verify_screen.dart';
 import 'legal_screen.dart';
 
@@ -289,6 +290,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           );
                         },
                       ),
+                      if (_isOwner)
+                        ListTile(
+                          leading: const Icon(Icons.local_hospital_outlined),
+                          title: Text(l.clinicsTitle),
+                          subtitle: Text(l.clinicsSubtitle),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const AdminClinicsScreen(),
+                              ),
+                            );
+                          },
+                        ),
                       if (_isOwner)
                         ListTile(
                           leading: const Icon(Icons.verified_user_outlined),

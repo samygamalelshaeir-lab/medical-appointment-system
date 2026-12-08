@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/appointment_model.dart';
+import '../models/clinic_model.dart';
 import '../models/doctor_model.dart';
 import '../models/time_slot_model.dart';
 import '../models/user_model.dart';
@@ -25,6 +26,9 @@ class FirestoreService {
 
   CollectionReference<Map<String, dynamic>> get _appointments =>
       _firestore.collection(AppConstants.appointmentsCollection);
+
+  CollectionReference<Map<String, dynamic>> get _clinics =>
+      _firestore.collection(AppConstants.clinicsCollection);
 
   // ---------------------------------------------------------------------------
   // Users and doctor profiles
@@ -58,14 +62,24 @@ class FirestoreService {
   }
 
   /// Doctor profiles in name order. [verifiedOnly] is what a patient gets:
-  /// only the doctors whose identity the app owner has checked.
-  Stream<List<DoctorModel>> doctorsStream({bool verifiedOnly = false}) {
+  /// only the doctors whose identity the app owner has checked. [clinicId]
+  /// narrows the list to one clinic, which is what a clinic's own link shows.
+  Stream<List<DoctorModel>> doctorsStream({
+    bool verifiedOnly = false,
+    String? clinicId,
+  }) {
     return _doctors.orderBy('name').snapshots().map((snapshot) {
-      final doctors = snapshot.docs
+      var doctors = snapshot.docs
           .map((doc) => DoctorModel.fromMap(doc.id, doc.data()))
           .toList();
-      if (!verifiedOnly) return doctors;
-      return doctors.where((doctor) => doctor.isVerified).toList();
+      if (verifiedOnly) {
+        doctors = doctors.where((doctor) => doctor.isVerified).toList();
+      }
+      if (clinicId != null) {
+        doctors =
+            doctors.where((doctor) => doctor.clinicId == clinicId).toList();
+      }
+      return doctors;
     });
   }
 
@@ -89,6 +103,57 @@ class FirestoreService {
       'name': doctor.name,
       'phone': doctor.phone,
       'email': doctor.email,
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Clinics
+  // ---------------------------------------------------------------------------
+
+  /// Every clinic, in name order. The admin screen shows all of them, active
+  /// or not; a clinic's own entry link only opens an active one.
+  Stream<List<ClinicModel>> clinicsStream({bool activeOnly = false}) {
+    return _clinics.orderBy('name').snapshots().map((snapshot) {
+      final clinics = snapshot.docs
+          .map((doc) => ClinicModel.fromMap(doc.id, doc.data()))
+          .toList();
+      if (!activeOnly) return clinics;
+      return clinics.where((clinic) => clinic.active).toList();
+    });
+  }
+
+  Stream<ClinicModel?> clinicStream(String clinicId) {
+    if (clinicId.isEmpty) return Stream<ClinicModel?>.value(null);
+    return _clinics.doc(clinicId).snapshots().map((snapshot) {
+      final data = snapshot.data();
+      if (!snapshot.exists || data == null) return null;
+      return ClinicModel.fromMap(snapshot.id, data);
+    });
+  }
+
+  /// Adds a clinic and returns its id, which is what the clinic's link uses.
+  Future<String> createClinic(ClinicModel clinic) async {
+    final ref = await _clinics.add(clinic.toMap());
+    return ref.id;
+  }
+
+  Future<void> updateClinic(ClinicModel clinic) async {
+    await _clinics.doc(clinic.id).set(clinic.toMap(), SetOptions(merge: true));
+  }
+
+  Future<void> deleteClinic(String clinicId) async {
+    await _clinics.doc(clinicId).delete();
+  }
+
+  /// Attaches a doctor to a clinic, or detaches them when [clinicId] is empty.
+  Future<void> setDoctorClinic(
+    String doctorId, {
+    required String clinicId,
+    required String clinicName,
+  }) async {
+    await _doctors.doc(doctorId).update({
+      'clinicId': clinicId,
+      'clinicName': clinicName,
     });
   }
 

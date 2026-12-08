@@ -12,3 +12,9 @@ ios/Runner/GoogleService-Info.plist
 .idea/
 .vscode/
 *.iml
+
+# Generated locally by the Flutter tool
+.firebase/
+.flutter-plugins-dependencies
+.metadata
+lib/l10n/gen/

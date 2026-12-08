@@ -6,6 +6,7 @@ import 'firebase_options.dart';
 import 'l10n/gen/app_localizations.dart';
 import 'screens/auth_gate.dart';
 import 'utils/app_locale.dart';
+import 'utils/entry_link.dart';
 import 'utils/app_theme.dart';
 
 Future<void> main() async {
@@ -15,6 +16,8 @@ Future<void> main() async {
   );
   // Month and weekday names for every supported language.
   await initializeDateFormatting();
+  // A clinic's link carries its id: `?clinic=<id>`.
+  EntryLink.read();
   runApp(
     MedicalAppointmentApp(
       localeController: ValueNotifier<Locale>(const Locale('en')),
