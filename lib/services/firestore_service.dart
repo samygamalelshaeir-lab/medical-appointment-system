@@ -5,6 +5,8 @@ import '../models/doctor_model.dart';
 import '../models/time_slot_model.dart';
 import '../models/user_model.dart';
 import '../utils/constants.dart';
+import '../utils/error_messages.dart';
+import '../utils/meeting_link.dart';
 
 class FirestoreService {
   final FirebaseFirestore _firestore;
@@ -106,12 +108,13 @@ class FirestoreService {
     required String doctorId,
     required DateTime startTime,
     required DateTime endTime,
+    bool isOnline = false,
   }) async {
     if (!endTime.isAfter(startTime)) {
-      throw Exception('The end time must be after the start time.');
+      throw const AppError(AppErrorKind.endBeforeStart);
     }
     if (startTime.isBefore(DateTime.now())) {
-      throw Exception('You cannot create a time slot in the past.');
+      throw const AppError(AppErrorKind.slotInPast);
     }
 
     final sameDayStart = DateTime(startTime.year, startTime.month, startTime.day);
@@ -127,7 +130,7 @@ class FirestoreService {
       return startTime.isBefore(slot.endTime) && endTime.isAfter(slot.startTime);
     });
     if (overlaps) {
-      throw Exception('This slot overlaps an existing slot on the same day.');
+      throw const AppError(AppErrorKind.slotOverlaps);
     }
 
     final slot = TimeSlotModel(
@@ -135,6 +138,7 @@ class FirestoreService {
       doctorId: doctorId,
       startTime: startTime,
       endTime: endTime,
+      isOnline: isOnline,
     );
     await _slots.add(slot.toMap());
   }
@@ -146,7 +150,7 @@ class FirestoreService {
       if (!snapshot.exists) return;
       final slot = TimeSlotModel.fromMap(snapshot.id, snapshot.data()!);
       if (slot.isBooked) {
-        throw Exception('A booked slot cannot be deleted. Cancel the appointment first.');
+        throw const AppError(AppErrorKind.slotBooked);
       }
       transaction.delete(ref);
     });
@@ -161,11 +165,16 @@ class FirestoreService {
   /// The slot is re-read inside a Firestore transaction and its status is
   /// checked before the appointment is created. If another patient books the
   /// same slot first, this transaction fails instead of double-booking it.
+  ///
+  /// The booking starts as `pending`: the doctor has to accept it before the
+  /// patient sees it as confirmed. An online slot also gets a video room link
+  /// the patient can open in the browser once the doctor accepts.
   Future<String> bookAppointment({
     required UserModel patient,
     required DoctorModel doctor,
     required TimeSlotModel slot,
     required String reason,
+    required String paymentMethod,
   }) async {
     final slotRef = _slots.doc(slot.id);
     final appointmentRef = _appointments.doc();
@@ -173,15 +182,13 @@ class FirestoreService {
     await _firestore.runTransaction((transaction) async {
       final slotSnapshot = await transaction.get(slotRef);
       if (!slotSnapshot.exists) {
-        throw Exception('This time slot no longer exists.');
+        throw const AppError(AppErrorKind.slotMissing);
       }
 
       final currentSlot =
           TimeSlotModel.fromMap(slotSnapshot.id, slotSnapshot.data()!);
       if (!currentSlot.isAvailable || currentSlot.isPast) {
-        throw Exception(
-          'This time slot is no longer available. Please choose another slot.',
-        );
+        throw const AppError(AppErrorKind.slotUnavailable);
       }
 
       final appointment = AppointmentModel(
@@ -195,6 +202,11 @@ class FirestoreService {
         dateTime: currentSlot.startTime,
         endTime: currentSlot.endTime,
         reason: reason.trim(),
+        paymentMethod: paymentMethod,
+        paymentStatus: AppConstants.paymentStatusDemo,
+        approval: AppConstants.approvalPending,
+        isOnline: currentSlot.isOnline,
+        meetingUrl: currentSlot.isOnline ? newMeetingLink() : '',
         status: 'upcoming',
       );
 
@@ -231,6 +243,62 @@ class FirestoreService {
     return snapshot.docs
         .map((doc) => AppointmentModel.fromMap(doc.id, doc.data()))
         .toList();
+  }
+
+  /// Records the doctor's decision on a booking.
+  ///
+  /// Accepting only flips the approval flag. Rejecting also cancels the
+  /// appointment and frees the slot, so another patient can book it.
+  Future<void> setApproval(
+    AppointmentModel appointment,
+    String approval,
+  ) async {
+    final appointmentRef = _appointments.doc(appointment.id);
+
+    if (approval != AppConstants.approvalRejected) {
+      await appointmentRef.update({'approval': approval});
+      return;
+    }
+
+    final slotRef = _slots.doc(appointment.slotId);
+    await _firestore.runTransaction((transaction) async {
+      final appointmentSnapshot = await transaction.get(appointmentRef);
+      if (!appointmentSnapshot.exists) {
+        throw const AppError(AppErrorKind.appointmentMissing);
+      }
+
+      // Firestore transactions require all reads before any writes.
+      final slotSnapshot = await transaction.get(slotRef);
+
+      transaction.update(appointmentRef, {
+        'approval': AppConstants.approvalRejected,
+        'status': 'cancelled',
+      });
+
+      if (slotSnapshot.exists) {
+        final slot = TimeSlotModel.fromMap(slotSnapshot.id, slotSnapshot.data()!);
+        if (slot.appointmentId == appointment.id) {
+          transaction.update(slotRef, {
+            'status': 'available',
+            'bookedBy': null,
+            'appointmentId': null,
+          });
+        }
+      }
+    });
+  }
+
+  /// Marks an online consultation fee as received from the patient.
+  ///
+  /// The fee itself is sent directly between the patient and the doctor by
+  /// Vodafone Cash; the app only records that the doctor confirmed it.
+  Future<void> setFeeReceived(
+    AppointmentModel appointment,
+    bool received,
+  ) async {
+    await _appointments
+        .doc(appointment.id)
+        .update({'feeReceived': received});
   }
 
   Future<void> cancelAppointment(AppointmentModel appointment) async {
@@ -270,7 +338,7 @@ class FirestoreService {
   /// Active appointments must be cancelled first so their slot is freed.
   Future<void> deleteAppointment(AppointmentModel appointment) async {
     if (!appointment.isCancelled) {
-      throw Exception('Cancel the appointment before deleting it.');
+      throw const AppError(AppErrorKind.cancelFirst);
     }
     await _appointments.doc(appointment.id).delete();
   }
@@ -299,20 +367,18 @@ class FirestoreService {
     await _firestore.runTransaction((transaction) async {
       final newSlotSnapshot = await transaction.get(newSlotRef);
       if (!newSlotSnapshot.exists) {
-        throw Exception('The selected time slot no longer exists.');
+        throw const AppError(AppErrorKind.slotMissing);
       }
 
       final selectedSlot =
           TimeSlotModel.fromMap(newSlotSnapshot.id, newSlotSnapshot.data()!);
       if (!selectedSlot.isAvailable || selectedSlot.isPast) {
-        throw Exception(
-          'This time slot is no longer available. Please choose another slot.',
-        );
+        throw const AppError(AppErrorKind.slotUnavailable);
       }
 
       final appointmentSnapshot = await transaction.get(appointmentRef);
       if (!appointmentSnapshot.exists) {
-        throw Exception('This appointment no longer exists.');
+        throw const AppError(AppErrorKind.appointmentMissing);
       }
 
       // Firestore transactions require all reads before any writes, so the
@@ -325,6 +391,13 @@ class FirestoreService {
         'slotId': selectedSlot.id,
         'dateTime': Timestamp.fromDate(selectedSlot.startTime),
         'endTime': Timestamp.fromDate(selectedSlot.endTime),
+        'isOnline': selectedSlot.isOnline,
+        'meetingUrl': selectedSlot.isOnline
+            ? (appointment.meetingUrl.isEmpty
+                ? newMeetingLink()
+                : appointment.meetingUrl)
+            : '',
+        'approval': AppConstants.approvalPending,
         'status': 'upcoming',
       });
       transaction.update(newSlotRef, {

@@ -1,13 +1,14 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../l10n/gen/app_localizations.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
+import '../utils/error_messages.dart';
 import '../widgets/state_widgets.dart';
 import 'login_screen.dart';
 import 'main_shell.dart';
-import '../utils/error_messages.dart';
 
 /// Protects the authenticated part of the app.
 ///
@@ -18,6 +19,7 @@ class AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final authService = AuthService();
     final firestoreService = FirestoreService();
 
@@ -42,7 +44,9 @@ class AuthGate extends StatelessWidget {
             if (userSnapshot.hasError) {
               return Scaffold(
                 body: ErrorView(
-                  message: 'Could not load your profile: ${friendlyError(userSnapshot.error!)}',
+                  message: l.couldNotLoadProfile(
+                    friendlyError(userSnapshot.error!, l),
+                  ),
                 ),
               );
             }
@@ -56,14 +60,14 @@ class AuthGate extends StatelessWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Text(
-                          'Your account profile is missing. Please sign out and register again.',
+                        Text(
+                          l.profileMissing,
                           textAlign: TextAlign.center,
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton(
                           onPressed: authService.signOut,
-                          child: const Text('Sign out'),
+                          child: Text(l.signOut),
                         ),
                       ],
                     ),

@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/gen/app_localizations.dart';
 import '../services/auth_service.dart';
+import '../utils/error_messages.dart';
 import '../utils/validators.dart';
 import '../widgets/custom_text_field.dart';
+import '../widgets/language_toggle.dart';
 import 'register_screen.dart';
-import '../utils/error_messages.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -29,6 +31,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
+    final l = AppLocalizations.of(context);
     setState(() => _isLoading = true);
     try {
       await _authService.signIn(
@@ -38,7 +41,7 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(friendlyError(e))),
+        SnackBar(content: Text(friendlyError(e, l))),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -46,10 +49,11 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _resetPassword() async {
-    final emailError = Validators.email(_emailController.text);
+    final l = AppLocalizations.of(context);
+    final emailError = Validators.email(_emailController.text, l);
     if (emailError != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter your email first, then tap reset.')),
+        SnackBar(content: Text(l.enterEmailFirst)),
       );
       return;
     }
@@ -58,20 +62,25 @@ class _LoginScreenState extends State<LoginScreen> {
       await _authService.sendPasswordReset(_emailController.text);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Password reset email sent.')),
+        SnackBar(content: Text(l.resetEmailSent)),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(friendlyError(e))),
+        SnackBar(content: Text(friendlyError(e, l))),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Medical Appointments')),
+      appBar: AppBar(
+        title: Text(l.appTitle),
+        actions: const [LanguageToggle()],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -83,37 +92,37 @@ class _LoginScreenState extends State<LoginScreen> {
                 const Icon(Icons.local_hospital, size: 72),
                 const SizedBox(height: 16),
                 Text(
-                  'Welcome back',
+                  l.welcomeBack,
                   style: Theme.of(context).textTheme.headlineMedium,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Sign in as a patient or doctor to continue.',
+                Text(
+                  l.signInSubtitle,
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 28),
                 CustomTextField(
                   controller: _emailController,
-                  label: 'Email',
+                  label: l.emailLabel,
                   icon: Icons.email_outlined,
                   keyboardType: TextInputType.emailAddress,
-                  validator: Validators.email,
+                  validator: (value) => Validators.email(value, l),
                 ),
                 const SizedBox(height: 16),
                 CustomTextField(
                   controller: _passwordController,
-                  label: 'Password',
+                  label: l.passwordLabel,
                   icon: Icons.lock_outline,
                   obscureText: true,
                   textInputAction: TextInputAction.done,
-                  validator: Validators.password,
+                  validator: (value) => Validators.password(value, l),
                 ),
                 Align(
-                  alignment: Alignment.centerRight,
+                  alignment: AlignmentDirectional.centerEnd,
                   child: TextButton(
                     onPressed: _isLoading ? null : _resetPassword,
-                    child: const Text('Forgot password?'),
+                    child: Text(l.forgotPassword),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -125,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           height: 22,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Login'),
+                      : Text(l.loginButton),
                 ),
                 const SizedBox(height: 16),
                 TextButton(
@@ -139,7 +148,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           );
                         },
-                  child: const Text('No account yet? Register'),
+                  child: Text(l.noAccountRegister),
                 ),
               ],
             ),

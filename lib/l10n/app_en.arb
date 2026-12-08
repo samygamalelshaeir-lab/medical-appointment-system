@@ -1,0 +1,323 @@
+{
+  "@@locale": "en",
+  "appTitle": "Medical Appointments",
+  "signOut": "Sign out",
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "ok": "OK",
+  "notAddedYet": "Not added yet",
+  "newDoctor": "New doctor",
+  "newLabel": "New",
+  "egp": "{amount} EGP",
+  "@egp": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "drName": "Dr. {name}",
+  "@drName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "language": "Language",
+  "english": "English",
+  "arabic": "العربية",
+  "welcomeBack": "Welcome back",
+  "signInSubtitle": "Sign in as a patient or doctor to continue.",
+  "emailLabel": "Email",
+  "passwordLabel": "Password",
+  "forgotPassword": "Forgot password?",
+  "loginButton": "Login",
+  "noAccountRegister": "No account yet? Register",
+  "enterEmailFirst": "Enter your email first, then tap reset.",
+  "resetEmailSent": "Password reset email sent.",
+  "createAccountTitle": "Create account",
+  "registerTitle": "Register",
+  "registerSubtitle": "Choose whether you are joining as a patient or a doctor.",
+  "patient": "Patient",
+  "doctor": "Doctor",
+  "fullName": "Full name",
+  "phoneNumber": "Phone number",
+  "specialty": "Specialty",
+  "confirmPassword": "Confirm password",
+  "passwordsDontMatch": "Passwords do not match.",
+  "registerButton": "Register",
+  "fieldRequired": "{field} is required.",
+  "@fieldRequired": {
+    "placeholders": {
+      "field": {
+        "type": "String"
+      }
+    }
+  },
+  "invalidEmail": "Enter a valid email address.",
+  "passwordTooShort": "Password must be at least 6 characters.",
+  "invalidPhone": "Enter a valid phone number.",
+  "invalidNumber": "Enter a valid non-negative number.",
+  "errNetwork": "Network error. Check your connection and try again.",
+  "errTooMany": "Too many attempts. Please wait a moment and try again.",
+  "errInvalidEmail": "The email address is not valid.",
+  "errUserDisabled": "This account has been disabled.",
+  "errWrongCredentials": "Incorrect email or password.",
+  "errEmailInUse": "An account already exists for this email.",
+  "errWeakPassword": "The password is too weak.",
+  "errPermission": "You do not have permission to perform this action.",
+  "errUnreachable": "Cannot reach the server. Check your internet connection and try again.",
+  "errTimeout": "The request took too long. Please try again.",
+  "errNotFound": "The requested record could not be found.",
+  "errNeedsIndex": "The database needs an index for this query. Deploy firestore.indexes.json and try again.",
+  "errAborted": "The data changed while you were saving. Please try again.",
+  "errGeneric": "Something went wrong. Please try again.",
+  "errAuthFailed": "Authentication failed. Please try again.",
+  "errSlotMissing": "This time slot no longer exists.",
+  "errSlotUnavailable": "This time slot is no longer available. Please choose another slot.",
+  "errAppointmentMissing": "This appointment no longer exists.",
+  "errSlotBooked": "A booked slot cannot be deleted. Cancel the appointment first.",
+  "errEndBeforeStart": "The end time must be after the start time.",
+  "errSlotInPast": "You cannot create a time slot in the past.",
+  "errSlotOverlaps": "This slot overlaps an existing slot on the same day.",
+  "errCancelFirst": "Cancel the appointment before deleting it.",
+  "errRegistrationFailed": "Registration failed. Please try again.",
+  "helloName": "Hello, {name}",
+  "@helloName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSubtitle": "Find a doctor and book an available appointment.",
+  "searchDoctorsHint": "Search doctors or specialties",
+  "specialties": "Specialties",
+  "featuredDoctors": "Featured doctors",
+  "seeAll": "See all",
+  "noDoctorsYet": "No doctors are registered yet. Register a doctor account to add availability.",
+  "couldNotLoadDoctors": "Could not load doctors: {error}",
+  "@couldNotLoadDoctors": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorsTitle": "Doctors",
+  "searchByNameHint": "Search by name, specialty, or clinic",
+  "availableOnly": "Available only",
+  "allSpecialties": "All specialties",
+  "noDoctorsMatch": "No doctors match your search yet.",
+  "about": "About",
+  "clinic": "Clinic",
+  "address": "Address",
+  "phone": "Phone",
+  "consultationFee": "Consultation fee",
+  "availableSlotsTitle": "Available appointment slots",
+  "onlyPatientsBook": "Only patient accounts can book appointments.",
+  "noSlotsNow": "No available slots right now. Please check again later.",
+  "couldNotLoadSlots": "Could not load slots: {error}",
+  "@couldNotLoadSlots": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmBookingTitle": "Confirm booking",
+  "reasonForVisit": "Reason for visit",
+  "reasonHint": "Briefly describe your symptoms or visit reason",
+  "nextPaymentNote": "Next you choose how to pay: Vodafone Cash or cash at the clinic.",
+  "continueToPayment": "Continue to payment",
+  "paymentTitle": "Payment",
+  "demoCheckoutBanner": "Demo checkout. This build records the payment method only, so nothing is charged.",
+  "total": "Total",
+  "howToPay": "How do you want to pay?",
+  "vodafoneCash": "Vodafone Cash",
+  "vodafoneCashSubtitle": "Send the fee from your phone before the visit.",
+  "cashAtClinic": "Cash at the clinic",
+  "cashAtClinicSubtitle": "Pay the receptionist when you arrive.",
+  "vodafoneCashNote": "The clinic sends the Vodafone Cash request to the phone number on your profile.",
+  "cashAtClinicNote": "Bring the fee with you and pay at the clinic reception.",
+  "confirmBookingPay": "Confirm booking · {amount} EGP",
+  "@confirmBookingPay": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "transactionNote": "The slot is checked again inside a Firestore transaction when you confirm, so it cannot be double-booked.",
+  "bookedTitle": "Appointment booked",
+  "bookedBody": "Your appointment with Dr. {doctor} is confirmed.\n\nPayment method: {method}\nNo money was collected: this is a demo checkout.\n\nYou can view or cancel the appointment from My Appointments.",
+  "@bookedBody": {
+    "placeholders": {
+      "doctor": {
+        "type": "String"
+      },
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "myAppointments": "My appointments",
+  "patientAppointments": "Patient appointments",
+  "filterUpcoming": "Upcoming",
+  "filterPending": "Pending",
+  "filterPast": "Past",
+  "filterCancelled": "Cancelled",
+  "filterAll": "All",
+  "cancelAppointmentQ": "Cancel appointment?",
+  "cancelAppointmentBody": "The appointment will be cancelled and the time slot will become available again.",
+  "keepAppointment": "Keep appointment",
+  "cancelAppointment": "Cancel appointment",
+  "appointmentCancelled": "Appointment cancelled.",
+  "deleteRecordQ": "Delete this record?",
+  "deleteRecordBody": "The cancelled appointment will be permanently removed from your history.",
+  "keepRecord": "Keep record",
+  "deleteRecord": "Delete record",
+  "recordDeleted": "Appointment record deleted.",
+  "markedAs": "Appointment marked as {status}.",
+  "@markedAs": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "chooseNewSlot": "Choose a new slot",
+  "noAlternativeSlots": "No alternative slots are available right now.",
+  "rescheduled": "Appointment rescheduled.",
+  "couldNotLoadAppointments": "Could not load appointments: {error}",
+  "@couldNotLoadAppointments": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "noAppointmentsCategory": "No appointments in this category yet.",
+  "reasonPrefix": "Reason: {reason}",
+  "@reasonPrefix": {
+    "placeholders": {
+      "reason": {
+        "type": "String"
+      }
+    }
+  },
+  "paymentLine": "Payment: {method} (demo, nothing charged)",
+  "@paymentLine": {
+    "placeholders": {
+      "method": {
+        "type": "String"
+      }
+    }
+  },
+  "statusPending": "Pending approval",
+  "statusAccepted": "Accepted",
+  "statusRejected": "Rejected",
+  "statusUpcoming": "Upcoming",
+  "statusCompleted": "Completed",
+  "statusCancelled": "Cancelled",
+  "statusConfirmed": "Confirmed",
+  "accept": "Accept",
+  "reject": "Reject",
+  "acceptQ": "Accept this booking?",
+  "acceptBody": "The patient sees that the appointment is accepted.",
+  "rejectQ": "Reject this booking?",
+  "rejectBody": "The appointment is cancelled and the time slot becomes available again for other patients.",
+  "bookingAccepted": "Booking accepted.",
+  "bookingRejected": "Booking rejected and the slot is free again.",
+  "doctorDashboard": "Doctor dashboard",
+  "addSlot": "Add slot",
+  "helloDoctor": "Hello, Dr. {name}",
+  "@helloDoctor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboardSubtitle": "Manage your availability and booked patients.",
+  "availableSlotsStat": "Available slots",
+  "pendingRequestsStat": "Pending requests",
+  "upcomingPatientsStat": "Upcoming patients",
+  "yourTimeSlots": "Your time slots",
+  "noSlotsYet": "No slots yet. Tap “Add slot” to publish your availability.",
+  "bookedPatients": "Booked patients",
+  "noUpcomingPatients": "No upcoming booked patients yet.",
+  "slotAdded": "Time slot added.",
+  "deleteSlotQ": "Delete this slot?",
+  "deleteSlotBody": "Patients will no longer be able to book this time.",
+  "keepSlot": "Keep slot",
+  "deleteSlot": "Delete slot",
+  "slotDeleted": "Time slot deleted.",
+  "profileTitle": "Profile",
+  "doctorAccount": "Doctor account",
+  "patientAccount": "Patient account",
+  "professionalBiography": "Professional biography",
+  "clinicName": "Clinic name",
+  "clinicAddress": "Clinic address",
+  "consultationFeeEgp": "Consultation fee (EGP)",
+  "availableForAppointments": "Available for appointments",
+  "saveProfile": "Save profile",
+  "profileSaved": "Profile saved.",
+  "logOut": "Log out",
+  "logOutQ": "Log out?",
+  "logOutBody": "You will need to sign in again to use the app.",
+  "staySignedIn": "Stay signed in",
+  "couldNotLoadDoctorProfile": "Could not load doctor profile: {error}",
+  "@couldNotLoadDoctorProfile": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "languageSetting": "App language",
+  "couldNotLoadProfile": "Could not load your profile: {error}",
+  "@couldNotLoadProfile": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "profileMissing": "Your account profile is missing. Please sign out and register again.",
+  "navHome": "Home",
+  "navDoctors": "Doctors",
+  "navAppointments": "Appointments",
+  "navProfile": "Profile",
+  "navDashboard": "Dashboard",
+  "specialtyGeneral": "General Medicine",
+  "specialtyCardiology": "Cardiology",
+  "specialtyDermatology": "Dermatology",
+  "specialtyPediatrics": "Pediatrics",
+  "specialtyOrthopedics": "Orthopedics",
+  "specialtyNeurology": "Neurology",
+  "specialtyOphthalmology": "Ophthalmology",
+  "specialtyDentistry": "Dentistry",
+  "specialtyGynecology": "Gynecology",
+  "specialtyPsychiatry": "Psychiatry",
+  "onlineConsultation": "Online consultation",
+  "inClinicVisit": "In clinic",
+  "offersOnlineBadge": "Offers online consultations",
+  "slotTypeLabel": "Slot type",
+  "onlineSlotHint": "The patient joins a video call from the browser instead of coming to the clinic.",
+  "joinVideoCall": "Join video call",
+  "videoLinkHint": "The video call opens in the browser. Nothing to install, no account needed.",
+  "feeReceived": "Fee received",
+  "confirmFeeReceived": "Confirm fee received",
+  "feeReceivedDone": "Fee marked as received.",
+  "feePendingDoctor": "Waiting for the doctor to confirm the Vodafone Cash transfer.",
+  "onlineFeeNote": "Online consultations are paid directly to the doctor by Vodafone Cash. The app collects nothing.",
+  "vodafoneDirectNote": "Send the fee to the doctor's Vodafone Cash number. The doctor then confirms he received it.",
+  "couldNotOpenLink": "Could not open the link.",
+  "onlineBadgeShort": "Online",
+  "inClinicBadgeShort": "Clinic",
+  "pendingDecisionHint": "Waiting for the doctor to accept this booking.",
+  "startTimeLabel": "Start time",
+  "endTimeLabel": "End time"
+}

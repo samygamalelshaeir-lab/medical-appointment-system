@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/gen/app_localizations.dart';
 import '../models/doctor_model.dart';
 import '../models/user_model.dart';
 import '../services/firestore_service.dart';
 import '../utils/constants.dart';
+import '../utils/error_messages.dart';
+import '../utils/specialty_labels.dart';
 import '../widgets/doctor_card.dart';
+import '../widgets/language_toggle.dart';
 import '../widgets/state_widgets.dart';
 import 'doctor_details_screen.dart';
-import '../utils/error_messages.dart';
 
 class DoctorsListScreen extends StatefulWidget {
   final UserModel user;
@@ -46,8 +49,13 @@ class _DoctorsListScreenState extends State<DoctorsListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Doctors')),
+      appBar: AppBar(
+        title: Text(l.doctorsTitle),
+        actions: const [LanguageToggle()],
+      ),
       body: Column(
         children: [
           Padding(
@@ -55,9 +63,9 @@ class _DoctorsListScreenState extends State<DoctorsListScreen> {
             child: TextField(
               controller: _searchController,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                hintText: 'Search by name, specialty, or clinic',
-                prefixIcon: Icon(Icons.search),
+              decoration: InputDecoration(
+                hintText: l.searchByNameHint,
+                prefixIcon: const Icon(Icons.search),
               ),
             ),
           ),
@@ -67,22 +75,22 @@ class _DoctorsListScreenState extends State<DoctorsListScreen> {
             child: Row(
               children: [
                 FilterChip(
-                  label: const Text('Available only'),
+                  label: Text(l.availableOnly),
                   selected: _availableOnly,
                   onSelected: (value) => setState(() => _availableOnly = value),
                 ),
                 const SizedBox(width: 8),
                 ChoiceChip(
-                  label: const Text('All specialties'),
+                  label: Text(l.allSpecialties),
                   selected: _specialty == null,
                   onSelected: (_) => setState(() => _specialty = null),
                 ),
                 const SizedBox(width: 8),
                 ...AppConstants.specialties.map((specialty) {
                   return Padding(
-                    padding: const EdgeInsets.only(right: 8),
+                    padding: const EdgeInsetsDirectional.only(end: 8),
                     child: ChoiceChip(
-                      label: Text(specialty),
+                      label: Text(specialtyLabel(specialty, l)),
                       selected: _specialty == specialty,
                       onSelected: (_) => setState(() => _specialty = specialty),
                     ),
@@ -99,24 +107,32 @@ class _DoctorsListScreenState extends State<DoctorsListScreen> {
                   return const LoadingView();
                 }
                 if (snapshot.hasError) {
-                  return ErrorView(message: 'Could not load doctors: ${friendlyError(snapshot.error!)}');
+                  return ErrorView(
+                    message: l.couldNotLoadDoctors(
+                      friendlyError(snapshot.error!, l),
+                    ),
+                  );
                 }
 
                 final query = _searchController.text.trim().toLowerCase();
                 final doctors = (snapshot.data ?? []).where((doctor) {
                   final matchesSpecialty =
                       _specialty == null || doctor.specialty == _specialty;
-                  final matchesAvailability = !_availableOnly || doctor.isAvailable;
+                  final matchesAvailability =
+                      !_availableOnly || doctor.isAvailable;
                   final searchable =
                       '${doctor.name} ${doctor.specialty} ${doctor.clinicName}'
                           .toLowerCase();
-                  final matchesSearch = query.isEmpty || searchable.contains(query);
-                  return matchesSpecialty && matchesAvailability && matchesSearch;
+                  final matchesSearch =
+                      query.isEmpty || searchable.contains(query);
+                  return matchesSpecialty &&
+                      matchesAvailability &&
+                      matchesSearch;
                 }).toList();
 
                 if (doctors.isEmpty) {
-                  return const EmptyView(
-                    message: 'No doctors match your search yet.',
+                  return EmptyView(
+                    message: l.noDoctorsMatch,
                     icon: Icons.search_off,
                   );
                 }

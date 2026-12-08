@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/gen/app_localizations.dart';
 import '../models/doctor_model.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/firestore_service.dart';
+import '../utils/app_locale.dart';
 import '../utils/constants.dart';
+import '../utils/error_messages.dart';
+import '../utils/specialty_labels.dart';
 import '../utils/validators.dart';
 import '../widgets/custom_text_field.dart';
+import '../widgets/language_toggle.dart';
 import '../widgets/state_widgets.dart';
-import '../utils/error_messages.dart';
 
 class ProfileScreen extends StatefulWidget {
   final UserModel user;
@@ -74,6 +78,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _save(DoctorModel? doctor) async {
     if (!_formKey.currentState!.validate()) return;
+    final l = AppLocalizations.of(context);
     setState(() => _isSaving = true);
 
     try {
@@ -108,12 +113,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Profile saved.')),
+        SnackBar(content: Text(l.profileSaved)),
       );
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(friendlyError(e))),
+        SnackBar(content: Text(friendlyError(e, l))),
       );
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -121,19 +126,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _confirmLogout() async {
+    final l = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Log out?'),
-        content: const Text('You will need to sign in again to use the app.'),
+        title: Text(l.logOutQ),
+        content: Text(l.logOutBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Stay signed in'),
+            child: Text(l.staySignedIn),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Log out'),
+            child: Text(l.logOut),
           ),
         ],
       ),
@@ -145,6 +151,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+
     if (!widget.user.isDoctor) {
       return _buildScaffold(null);
     }
@@ -157,7 +165,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
         if (snapshot.hasError) {
           return Scaffold(
-            body: ErrorView(message: 'Could not load doctor profile: ${friendlyError(snapshot.error!)}'),
+            body: ErrorView(
+              message: l.couldNotLoadDoctorProfile(
+                friendlyError(snapshot.error!, l),
+              ),
+            ),
           );
         }
 
@@ -169,8 +181,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Widget _buildScaffold(DoctorModel? doctor) {
+    final l = AppLocalizations.of(context);
+    final languageCode = AppLocale.languageCodeOf(context);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      appBar: AppBar(
+        title: Text(l.profileTitle),
+        actions: const [LanguageToggle()],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -191,37 +209,79 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 Text(widget.user.email, textAlign: TextAlign.center),
                 const SizedBox(height: 8),
-                Chip(
-                  label: Text(widget.user.isDoctor ? 'Doctor account' : 'Patient account'),
+                Center(
+                  child: Chip(
+                    label: Text(
+                      widget.user.isDoctor ? l.doctorAccount : l.patientAccount,
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(Icons.translate),
+                            const SizedBox(width: 10),
+                            Text(
+                              l.languageSetting,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        SegmentedButton<String>(
+                          segments: [
+                            ButtonSegment(
+                              value: 'en',
+                              label: Text(l.english),
+                            ),
+                            ButtonSegment(
+                              value: 'ar',
+                              label: Text(l.arabic),
+                            ),
+                          ],
+                          selected: {languageCode},
+                          onSelectionChanged: (selection) =>
+                              AppLocale.setLanguage(context, selection.first),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
                 CustomTextField(
                   controller: _nameController,
-                  label: 'Full name',
+                  label: l.fullName,
                   icon: Icons.person_outline,
-                  validator: (value) => Validators.requiredField(value, 'Name'),
+                  validator: (value) =>
+                      Validators.requiredField(value, l.fullName, l),
                 ),
                 const SizedBox(height: 16),
                 CustomTextField(
                   controller: _phoneController,
-                  label: 'Phone number',
+                  label: l.phoneNumber,
                   icon: Icons.phone_outlined,
                   keyboardType: TextInputType.phone,
-                  validator: Validators.phone,
+                  validator: (value) => Validators.phone(value, l),
                 ),
                 if (widget.user.isDoctor) ...[
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
                     value: _specialty,
-                    decoration: const InputDecoration(
-                      labelText: 'Specialty',
-                      prefixIcon: Icon(Icons.medical_services_outlined),
+                    decoration: InputDecoration(
+                      labelText: l.specialty,
+                      prefixIcon: const Icon(Icons.medical_services_outlined),
                     ),
                     items: AppConstants.specialties
                         .map(
                           (specialty) => DropdownMenuItem(
                             value: specialty,
-                            child: Text(specialty),
+                            child: Text(specialtyLabel(specialty, l)),
                           ),
                         )
                         .toList(),
@@ -232,40 +292,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   const SizedBox(height: 16),
                   CustomTextField(
                     controller: _bioController,
-                    label: 'Professional biography',
+                    label: l.professionalBiography,
                     icon: Icons.notes_outlined,
                     maxLines: 3,
-                    validator: (value) =>
-                        Validators.requiredField(value, 'Biography'),
+                    validator: (value) => Validators.requiredField(
+                      value,
+                      l.professionalBiography,
+                      l,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   CustomTextField(
                     controller: _clinicNameController,
-                    label: 'Clinic name',
+                    label: l.clinicName,
                     icon: Icons.local_hospital_outlined,
                     validator: (value) =>
-                        Validators.requiredField(value, 'Clinic name'),
+                        Validators.requiredField(value, l.clinicName, l),
                   ),
                   const SizedBox(height: 16),
                   CustomTextField(
                     controller: _clinicAddressController,
-                    label: 'Clinic address',
+                    label: l.clinicAddress,
                     icon: Icons.location_on_outlined,
                     validator: (value) =>
-                        Validators.requiredField(value, 'Clinic address'),
+                        Validators.requiredField(value, l.clinicAddress, l),
                   ),
                   const SizedBox(height: 16),
                   CustomTextField(
                     controller: _feeController,
-                    label: 'Consultation fee (EGP)',
+                    label: l.consultationFeeEgp,
                     icon: Icons.payments_outlined,
                     keyboardType: TextInputType.number,
-                    validator: (value) =>
-                        Validators.positiveNumber(value, 'Consultation fee'),
+                    validator: (value) => Validators.positiveNumber(
+                      value,
+                      l.consultationFee,
+                      l,
+                    ),
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Available for appointments'),
+                    title: Text(l.availableForAppointments),
                     value: _isAvailable,
                     onChanged: (value) => setState(() => _isAvailable = value),
                   ),
@@ -279,13 +345,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           height: 22,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Save profile'),
+                      : Text(l.saveProfile),
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: _confirmLogout,
                   icon: const Icon(Icons.logout),
-                  label: const Text('Log out'),
+                  label: Text(l.logOut),
                 ),
               ],
             ),

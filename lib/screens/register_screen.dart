@@ -1,10 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/gen/app_localizations.dart';
 import '../services/auth_service.dart';
 import '../utils/constants.dart';
+import '../utils/error_messages.dart';
+import '../utils/specialty_labels.dart';
 import '../utils/validators.dart';
 import '../widgets/custom_text_field.dart';
-import '../utils/error_messages.dart';
+import '../widgets/language_toggle.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -38,6 +41,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _register() async {
     if (!_formKey.currentState!.validate()) return;
+    final l = AppLocalizations.of(context);
     setState(() => _isLoading = true);
     try {
       await _authService.register(
@@ -53,7 +57,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(friendlyError(e))),
+        SnackBar(content: Text(friendlyError(e, l))),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -62,8 +66,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Create account')),
+      appBar: AppBar(
+        title: Text(l.createAccountTitle),
+        actions: const [LanguageToggle()],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -73,23 +82,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  'Register',
+                  l.registerTitle,
                   style: Theme.of(context).textTheme.headlineMedium,
                 ),
                 const SizedBox(height: 8),
-                const Text('Choose whether you are joining as a patient or a doctor.'),
+                Text(l.registerSubtitle),
                 const SizedBox(height: 20),
                 SegmentedButton<String>(
-                  segments: const [
+                  segments: [
                     ButtonSegment(
                       value: AppConstants.rolePatient,
-                      label: Text('Patient'),
-                      icon: Icon(Icons.person_outline),
+                      label: Text(l.patient),
+                      icon: const Icon(Icons.person_outline),
                     ),
                     ButtonSegment(
                       value: AppConstants.roleDoctor,
-                      label: Text('Doctor'),
-                      icon: Icon(Icons.medical_services_outlined),
+                      label: Text(l.doctor),
+                      icon: const Icon(Icons.medical_services_outlined),
                     ),
                   ],
                   selected: {_role},
@@ -100,39 +109,40 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 20),
                 CustomTextField(
                   controller: _nameController,
-                  label: 'Full name',
+                  label: l.fullName,
                   icon: Icons.person_outline,
-                  validator: (value) => Validators.requiredField(value, 'Name'),
+                  validator: (value) =>
+                      Validators.requiredField(value, l.fullName, l),
                 ),
                 const SizedBox(height: 16),
                 CustomTextField(
                   controller: _emailController,
-                  label: 'Email',
+                  label: l.emailLabel,
                   icon: Icons.email_outlined,
                   keyboardType: TextInputType.emailAddress,
-                  validator: Validators.email,
+                  validator: (value) => Validators.email(value, l),
                 ),
                 const SizedBox(height: 16),
                 CustomTextField(
                   controller: _phoneController,
-                  label: 'Phone number',
+                  label: l.phoneNumber,
                   icon: Icons.phone_outlined,
                   keyboardType: TextInputType.phone,
-                  validator: Validators.phone,
+                  validator: (value) => Validators.phone(value, l),
                 ),
                 if (_role == AppConstants.roleDoctor) ...[
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(
                     value: _specialty,
-                    decoration: const InputDecoration(
-                      labelText: 'Specialty',
-                      prefixIcon: Icon(Icons.medical_services_outlined),
+                    decoration: InputDecoration(
+                      labelText: l.specialty,
+                      prefixIcon: const Icon(Icons.medical_services_outlined),
                     ),
                     items: AppConstants.specialties
                         .map(
                           (specialty) => DropdownMenuItem(
                             value: specialty,
-                            child: Text(specialty),
+                            child: Text(specialtyLabel(specialty, l)),
                           ),
                         )
                         .toList(),
@@ -144,23 +154,27 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 const SizedBox(height: 16),
                 CustomTextField(
                   controller: _passwordController,
-                  label: 'Password',
+                  label: l.passwordLabel,
                   icon: Icons.lock_outline,
                   obscureText: true,
-                  validator: Validators.password,
+                  validator: (value) => Validators.password(value, l),
                 ),
                 const SizedBox(height: 16),
                 CustomTextField(
                   controller: _confirmPasswordController,
-                  label: 'Confirm password',
+                  label: l.confirmPassword,
                   icon: Icons.lock_outline,
                   obscureText: true,
                   textInputAction: TextInputAction.done,
                   validator: (value) {
-                    final required = Validators.requiredField(value, 'Confirm password');
+                    final required = Validators.requiredField(
+                      value,
+                      l.confirmPassword,
+                      l,
+                    );
                     if (required != null) return required;
                     if (value != _passwordController.text) {
-                      return 'Passwords do not match.';
+                      return l.passwordsDontMatch;
                     }
                     return null;
                   },
@@ -174,7 +188,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           height: 22,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Register'),
+                      : Text(l.registerButton),
                 ),
               ],
             ),

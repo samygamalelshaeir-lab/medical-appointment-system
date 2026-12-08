@@ -9,6 +9,10 @@ class TimeSlotModel {
   final String? bookedBy;
   final String? appointmentId;
 
+  /// True when this slot is an online video consultation instead of a visit
+  /// to the clinic.
+  final bool isOnline;
+
   const TimeSlotModel({
     required this.id,
     required this.doctorId,
@@ -17,6 +21,7 @@ class TimeSlotModel {
     this.status = 'available',
     this.bookedBy,
     this.appointmentId,
+    this.isOnline = false,
   });
 
   bool get isAvailable => status == 'available';
@@ -32,6 +37,7 @@ class TimeSlotModel {
       status: map['status'] as String? ?? 'available',
       bookedBy: map['bookedBy'] as String?,
       appointmentId: map['appointmentId'] as String?,
+      isOnline: map['isOnline'] as bool? ?? false,
     );
   }
 
@@ -43,6 +49,7 @@ class TimeSlotModel {
       'status': status,
       'bookedBy': bookedBy,
       'appointmentId': appointmentId,
+      'isOnline': isOnline,
     };
   }
 

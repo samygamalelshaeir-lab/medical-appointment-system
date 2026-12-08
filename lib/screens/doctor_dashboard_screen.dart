@@ -1,77 +1,41 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../l10n/gen/app_localizations.dart';
 import '../models/appointment_model.dart';
 import '../models/time_slot_model.dart';
 import '../models/user_model.dart';
 import '../services/firestore_service.dart';
-import '../widgets/state_widgets.dart';
 import '../utils/error_messages.dart';
+import '../widgets/appointment_actions.dart';
+import '../widgets/language_toggle.dart';
+import '../widgets/mode_chip.dart';
+import '../widgets/state_widgets.dart';
+import '../widgets/status_chip.dart';
 
 class DoctorDashboardScreen extends StatelessWidget {
   final UserModel user;
 
   const DoctorDashboardScreen({super.key, required this.user});
 
-  Future<void> _addSlot(BuildContext context) async {
-    final service = FirestoreService();
-    final now = DateTime.now();
-
-    final date = await showDatePicker(
-      context: context,
-      initialDate: now.add(const Duration(days: 1)),
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 365)),
-    );
-    if (date == null || !context.mounted) return;
-
-    final start = await showTimePicker(
-      context: context,
-      initialTime: const TimeOfDay(hour: 10, minute: 0),
-    );
-    if (start == null || !context.mounted) return;
-
-    final end = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay(hour: start.hour + 1, minute: start.minute),
-    );
-    if (end == null || !context.mounted) return;
-
-    final startTime = DateTime(date.year, date.month, date.day, start.hour, start.minute);
-    final endTime = DateTime(date.year, date.month, date.day, end.hour, end.minute);
-
-    try {
-      await service.addSlot(
-        doctorId: user.uid,
-        startTime: startTime,
-        endTime: endTime,
-      );
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Time slot added.')),
-      );
-    } catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(friendlyError(e))),
-      );
-    }
-  }
-
-  Future<void> _confirmDeleteSlot(BuildContext context, TimeSlotModel slot) async {
+  Future<void> _confirmDeleteSlot(
+    BuildContext context,
+    TimeSlotModel slot,
+  ) async {
+    final l = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete this slot?'),
-        content: const Text('Patients will no longer be able to book this time.'),
+        title: Text(l.deleteSlotQ),
+        content: Text(l.deleteSlotBody),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep slot'),
+            child: Text(l.keepSlot),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete slot'),
+            child: Text(l.deleteSlot),
           ),
         ],
       ),
@@ -82,169 +46,248 @@ class DoctorDashboardScreen extends StatelessWidget {
       await FirestoreService().deleteSlot(slot.id);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Time slot deleted.')),
+        SnackBar(content: Text(l.slotDeleted)),
       );
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(friendlyError(e))),
+        SnackBar(content: Text(friendlyError(e, l))),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final service = FirestoreService();
-    final dateFormat = DateFormat('EEE, d MMM yyyy');
-    final timeFormat = DateFormat('h:mm a');
+    final dateFormat = DateFormat.yMMMEd(l.localeName);
+    final timeFormat = DateFormat.jm(l.localeName);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Doctor dashboard')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _addSlot(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Add slot'),
+      appBar: AppBar(
+        title: Text(l.doctorDashboard),
+        actions: const [LanguageToggle()],
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
-        children: [
-          Text(
-            'Hello, Dr. ${user.name}',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 6),
-          const Text('Manage your availability and booked patients.'),
-          const SizedBox(height: 20),
-          StreamBuilder<List<TimeSlotModel>>(
-            stream: service.slotsForDoctor(user.uid),
-            builder: (context, slotSnapshot) {
-              return StreamBuilder<List<AppointmentModel>>(
-                stream: service.doctorAppointments(user.uid),
-                builder: (context, appointmentSnapshot) {
-                  final slots = slotSnapshot.data ?? [];
-                  final appointments = appointmentSnapshot.data ?? [];
-                  final availableCount = slots.where((s) => s.isAvailable).length;
-                  final upcomingCount = appointments.where((a) => a.isUpcoming).length;
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => showModalBottomSheet<void>(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => _AddSlotSheet(doctorId: user.uid),
+        ),
+        icon: const Icon(Icons.add),
+        label: Text(l.addSlot),
+      ),
+      body: StreamBuilder<List<TimeSlotModel>>(
+        stream: service.slotsForDoctor(user.uid),
+        builder: (context, slotSnapshot) {
+          return StreamBuilder<List<AppointmentModel>>(
+            stream: service.doctorAppointments(user.uid),
+            builder: (context, appointmentSnapshot) {
+              final slots = slotSnapshot.data ?? [];
+              final appointments = appointmentSnapshot.data ?? [];
+              final availableCount = slots.where((s) => s.isAvailable).length;
+              final pendingCount =
+                  appointments.where((a) => a.needsDoctorDecision).length;
+              final upcomingCount = appointments
+                  .where((a) => a.isUpcoming && a.isAccepted)
+                  .length;
+              final upcomingAppointments =
+                  appointments.where((a) => a.isUpcoming).toList();
 
-                  return Row(
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
+                children: [
+                  Text(
+                    l.helloDoctor(user.name),
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(l.dashboardSubtitle),
+                  const SizedBox(height: 20),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Expanded(
                         child: _StatCard(
                           icon: Icons.event_available,
-                          label: 'Available slots',
+                          label: l.availableSlotsStat,
                           value: '$availableCount',
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _StatCard(
+                          icon: Icons.pending_actions_outlined,
+                          label: l.pendingRequestsStat,
+                          value: '$pendingCount',
+                        ),
+                      ),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: _StatCard(
                           icon: Icons.people_outline,
-                          label: 'Upcoming patients',
+                          label: l.upcomingPatientsStat,
                           value: '$upcomingCount',
                         ),
                       ),
                     ],
-                  );
-                },
+                  ),
+                  const SizedBox(height: 28),
+                  Text(
+                    l.yourTimeSlots,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  if (slotSnapshot.connectionState == ConnectionState.waiting)
+                    const SizedBox(height: 160, child: LoadingView())
+                  else if (slotSnapshot.hasError)
+                    ErrorView(
+                      message: l.couldNotLoadSlots(
+                        friendlyError(slotSnapshot.error!, l),
+                      ),
+                    )
+                  else if (slots.isEmpty)
+                    EmptyView(
+                      message: l.noSlotsYet,
+                      icon: Icons.event_busy,
+                    )
+                  else
+                    ...slots.map((slot) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Card(
+                          child: ListTile(
+                            leading: Icon(
+                              slot.isAvailable
+                                  ? Icons.event_available
+                                  : Icons.event_busy,
+                              color: slot.isAvailable
+                                  ? Colors.green
+                                  : Colors.orange,
+                            ),
+                            title: Text(dateFormat.format(slot.startTime)),
+                            subtitle: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${timeFormat.format(slot.startTime)} – '
+                                  '${timeFormat.format(slot.endTime)}',
+                                ),
+                                const SizedBox(height: 6),
+                                ModeChip(
+                                  isOnline: slot.isOnline,
+                                  compact: true,
+                                ),
+                              ],
+                            ),
+                            trailing: slot.isAvailable
+                                ? IconButton(
+                                    icon: const Icon(Icons.delete_outline),
+                                    onPressed: () =>
+                                        _confirmDeleteSlot(context, slot),
+                                  )
+                                : const Icon(Icons.lock_outline),
+                          ),
+                        ),
+                      );
+                    }),
+                  const SizedBox(height: 28),
+                  Text(
+                    l.bookedPatients,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  const SizedBox(height: 12),
+                  if (appointmentSnapshot.connectionState ==
+                      ConnectionState.waiting)
+                    const SizedBox(height: 160, child: LoadingView())
+                  else if (appointmentSnapshot.hasError)
+                    ErrorView(
+                      message: l.couldNotLoadAppointments(
+                        friendlyError(appointmentSnapshot.error!, l),
+                      ),
+                    )
+                  else if (upcomingAppointments.isEmpty)
+                    EmptyView(
+                      message: l.noUpcomingPatients,
+                      icon: Icons.people_outline,
+                    )
+                  else
+                    ...upcomingAppointments.map((appointment) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        appointment.patientName,
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                    AppointmentStatusChip(
+                                      appointment: appointment,
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  '${dateFormat.format(appointment.dateTime)} · '
+                                  '${timeFormat.format(appointment.dateTime)}',
+                                ),
+                                const SizedBox(height: 8),
+                                ModeChip(
+                                  isOnline: appointment.isOnline,
+                                  compact: true,
+                                ),
+                                if (appointment.reason.isNotEmpty) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    l.reasonPrefix(appointment.reason),
+                                  ),
+                                ],
+                                const SizedBox(height: 12),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    if (appointment.needsDoctorDecision)
+                                      ApprovalActions(
+                                        appointment: appointment,
+                                      ),
+                                    if (appointment.isOnline &&
+                                        appointment.isAccepted &&
+                                        !appointment.feeReceived)
+                                      FeeReceivedButton(
+                                        appointment: appointment,
+                                      ),
+                                    if (appointment.isOnline &&
+                                        appointment.isAccepted &&
+                                        appointment.meetingUrl.isNotEmpty)
+                                      JoinCallButton(
+                                        url: appointment.meetingUrl,
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                ],
               );
             },
-          ),
-          const SizedBox(height: 28),
-          Text(
-            'Your time slots',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-          StreamBuilder<List<TimeSlotModel>>(
-            stream: service.slotsForDoctor(user.uid),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const LoadingView();
-              }
-              if (snapshot.hasError) {
-                return ErrorView(message: 'Could not load slots: ${friendlyError(snapshot.error!)}');
-              }
-
-              final slots = snapshot.data ?? [];
-              if (slots.isEmpty) {
-                return const EmptyView(
-                  message: 'No slots yet. Tap “Add slot” to publish your availability.',
-                  icon: Icons.event_busy,
-                );
-              }
-
-              return Column(
-                children: slots.map((slot) {
-                  return Card(
-                    child: ListTile(
-                      leading: Icon(
-                        slot.isAvailable ? Icons.event_available : Icons.event_busy,
-                        color: slot.isAvailable ? Colors.green : Colors.orange,
-                      ),
-                      title: Text(dateFormat.format(slot.startTime)),
-                      subtitle: Text(
-                        '${timeFormat.format(slot.startTime)} – ${timeFormat.format(slot.endTime)}\n${slot.status}',
-                      ),
-                      isThreeLine: true,
-                      trailing: slot.isAvailable
-                          ? IconButton(
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () => _confirmDeleteSlot(context, slot),
-                            )
-                          : const Icon(Icons.lock_outline),
-                    ),
-                  );
-                }).toList(),
-              );
-            },
-          ),
-          const SizedBox(height: 28),
-          Text(
-            'Booked patients',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 12),
-          StreamBuilder<List<AppointmentModel>>(
-            stream: service.doctorAppointments(user.uid),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const LoadingView();
-              }
-              if (snapshot.hasError) {
-                return ErrorView(
-                  message: 'Could not load appointments: ${friendlyError(snapshot.error!)}',
-                );
-              }
-
-              final appointments =
-                  (snapshot.data ?? []).where((a) => a.isUpcoming).toList();
-              if (appointments.isEmpty) {
-                return const EmptyView(
-                  message: 'No upcoming booked patients yet.',
-                  icon: Icons.people_outline,
-                );
-              }
-
-              return Column(
-                children: appointments.map((appointment) {
-                  return Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.person_outline),
-                      title: Text(appointment.patientName),
-                      subtitle: Text(
-                        '${dateFormat.format(appointment.dateTime)} · '
-                        '${timeFormat.format(appointment.dateTime)}\n'
-                        '${appointment.reason}',
-                      ),
-                      isThreeLine: true,
-                      trailing: Chip(label: Text(appointment.status)),
-                    ),
-                  );
-                }).toList(),
-              );
-            },
-          ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -265,16 +308,195 @@ class _StatCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
         child: Column(
           children: [
-            Icon(icon, size: 30),
-            const SizedBox(height: 10),
+            Icon(icon, size: 26),
+            const SizedBox(height: 8),
             Text(
               value,
-              style: Theme.of(context).textTheme.headlineMedium,
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
-            Text(label, textAlign: TextAlign.center),
+            Text(
+              label,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Form for publishing a new slot. The doctor picks the day, the time, and
+/// whether the slot is a clinic visit or an online consultation.
+class _AddSlotSheet extends StatefulWidget {
+  final String doctorId;
+
+  const _AddSlotSheet({required this.doctorId});
+
+  @override
+  State<_AddSlotSheet> createState() => _AddSlotSheetState();
+}
+
+class _AddSlotSheetState extends State<_AddSlotSheet> {
+  final _service = FirestoreService();
+  late DateTime _date;
+  TimeOfDay _start = const TimeOfDay(hour: 10, minute: 0);
+  TimeOfDay _end = const TimeOfDay(hour: 11, minute: 0);
+  bool _isOnline = false;
+  bool _isSaving = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final tomorrow = DateTime.now().add(const Duration(days: 1));
+    _date = DateTime(tomorrow.year, tomorrow.month, tomorrow.day);
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (picked != null) setState(() => _date = picked);
+  }
+
+  Future<void> _pickTime({required bool isStart}) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: isStart ? _start : _end,
+    );
+    if (picked != null) {
+      setState(() {
+        if (isStart) {
+          _start = picked;
+        } else {
+          _end = picked;
+        }
+      });
+    }
+  }
+
+  Future<void> _save() async {
+    final l = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final startTime = DateTime(
+      _date.year,
+      _date.month,
+      _date.day,
+      _start.hour,
+      _start.minute,
+    );
+    final endTime = DateTime(
+      _date.year,
+      _date.month,
+      _date.day,
+      _end.hour,
+      _end.minute,
+    );
+
+    setState(() => _isSaving = true);
+    try {
+      await _service.addSlot(
+        doctorId: widget.doctorId,
+        startTime: startTime,
+        endTime: endTime,
+        isOnline: _isOnline,
+      );
+      if (!mounted) return;
+      Navigator.pop(context);
+      messenger.showSnackBar(SnackBar(content: Text(l.slotAdded)));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isSaving = false);
+      messenger.showSnackBar(
+        SnackBar(content: Text(friendlyError(e, l))),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final dateFormat = DateFormat.yMMMEd(l.localeName);
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l.addSlot, style: Theme.of(context).textTheme.titleLarge),
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.calendar_month_outlined),
+                title: Text(dateFormat.format(_date)),
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: _pickDate,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.play_circle_outline),
+                title: Text(l.startTimeLabel),
+                subtitle: Text(_start.format(context)),
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: () => _pickTime(isStart: true),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.stop_circle_outlined),
+                title: Text(l.endTimeLabel),
+                subtitle: Text(_end.format(context)),
+                trailing: const Icon(Icons.edit_outlined),
+                onTap: () => _pickTime(isStart: false),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(l.slotTypeLabel),
+            const SizedBox(height: 8),
+            SegmentedButton<bool>(
+              segments: [
+                ButtonSegment(
+                  value: false,
+                  label: Text(l.inClinicVisit),
+                  icon: const Icon(Icons.local_hospital_outlined),
+                ),
+                ButtonSegment(
+                  value: true,
+                  label: Text(l.onlineConsultation),
+                  icon: const Icon(Icons.videocam_outlined),
+                ),
+              ],
+              selected: {_isOnline},
+              onSelectionChanged: (selection) {
+                setState(() => _isOnline = selection.first);
+              },
+            ),
+            if (_isOnline) ...[
+              const SizedBox(height: 8),
+              Text(l.onlineSlotHint),
+            ],
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: _isSaving ? null : _save,
+              child: _isSaving
+                  ? const SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(l.addSlot),
+            ),
           ],
         ),
       ),

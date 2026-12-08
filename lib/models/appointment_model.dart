@@ -11,6 +11,23 @@ class AppointmentModel {
   final DateTime dateTime;
   final DateTime endTime;
   final String reason;
+  final String paymentMethod;
+  final String paymentStatus;
+
+  /// True when the appointment is an online video consultation.
+  final bool isOnline;
+
+  /// Browser link for the video call of an online consultation.
+  final String meetingUrl;
+
+  /// Set by the doctor once the patient's Vodafone Cash transfer arrived.
+  final bool feeReceived;
+
+  /// The doctor's decision on the booking: `pending`, `accepted` or `rejected`.
+  ///
+  /// Records created before the doctor's approval step have no value here and
+  /// are treated as accepted.
+  final String approval;
   final String status;
   final DateTime? createdAt;
 
@@ -25,6 +42,12 @@ class AppointmentModel {
     required this.dateTime,
     required this.endTime,
     this.reason = '',
+    this.paymentMethod = '',
+    this.paymentStatus = '',
+    this.isOnline = false,
+    this.meetingUrl = '',
+    this.feeReceived = false,
+    this.approval = 'pending',
     this.status = 'upcoming',
     this.createdAt,
   });
@@ -33,6 +56,16 @@ class AppointmentModel {
   bool get isCompleted => status == 'completed';
   bool get isUpcoming =>
       !isCancelled && !isCompleted && dateTime.isAfter(DateTime.now());
+
+  /// True once the patient went through the payment step for this booking.
+  bool get hasPayment => paymentMethod.isNotEmpty;
+
+  bool get isPendingApproval => approval == 'pending';
+  bool get isRejected => approval == 'rejected';
+  bool get isAccepted => approval == 'accepted' || approval.isEmpty;
+
+  /// True while the doctor still has to accept or reject the booking.
+  bool get needsDoctorDecision => isPendingApproval && isUpcoming;
 
   factory AppointmentModel.fromMap(String id, Map<String, dynamic> map) {
     return AppointmentModel(
@@ -46,6 +79,12 @@ class AppointmentModel {
       dateTime: _toDateTime(map['dateTime']) ?? DateTime.now(),
       endTime: _toDateTime(map['endTime']) ?? DateTime.now(),
       reason: map['reason'] as String? ?? '',
+      paymentMethod: map['paymentMethod'] as String? ?? '',
+      paymentStatus: map['paymentStatus'] as String? ?? '',
+      isOnline: map['isOnline'] as bool? ?? false,
+      meetingUrl: map['meetingUrl'] as String? ?? '',
+      feeReceived: map['feeReceived'] as bool? ?? false,
+      approval: map['approval'] as String? ?? '',
       status: map['status'] as String? ?? 'upcoming',
       createdAt: _toDateTime(map['createdAt']),
     );
@@ -62,6 +101,12 @@ class AppointmentModel {
       'dateTime': Timestamp.fromDate(dateTime),
       'endTime': Timestamp.fromDate(endTime),
       'reason': reason,
+      'paymentMethod': paymentMethod,
+      'paymentStatus': paymentStatus,
+      'isOnline': isOnline,
+      'meetingUrl': meetingUrl,
+      'feeReceived': feeReceived,
+      'approval': approval,
       'status': status,
       'createdAt': createdAt == null
           ? FieldValue.serverTimestamp()
@@ -74,6 +119,12 @@ class AppointmentModel {
     DateTime? dateTime,
     DateTime? endTime,
     String? reason,
+    String? paymentMethod,
+    String? paymentStatus,
+    bool? isOnline,
+    String? meetingUrl,
+    bool? feeReceived,
+    String? approval,
     String? status,
   }) {
     return AppointmentModel(
@@ -87,6 +138,12 @@ class AppointmentModel {
       dateTime: dateTime ?? this.dateTime,
       endTime: endTime ?? this.endTime,
       reason: reason ?? this.reason,
+      paymentMethod: paymentMethod ?? this.paymentMethod,
+      paymentStatus: paymentStatus ?? this.paymentStatus,
+      isOnline: isOnline ?? this.isOnline,
+      meetingUrl: meetingUrl ?? this.meetingUrl,
+      feeReceived: feeReceived ?? this.feeReceived,
+      approval: approval ?? this.approval,
       status: status ?? this.status,
       createdAt: createdAt,
     );

@@ -121,3 +121,21 @@ The tests cover the model serialisation and the form validators.
 - [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) - step-by-step walkthrough of every feature.
 - [`SPEC_CHECKLIST.md`](SPEC_CHECKLIST.md) - each project requirement mapped to the code that implements it.
 - [`FINAL_REPORT.md`](FINAL_REPORT.md) - the project report.
+
+## What the demo adds on top of the course build
+
+- **Payment step.** After choosing a slot the patient picks how to pay: Vodafone Cash
+  (fee sent from the phone before the visit) or cash at the clinic. The build records
+  the method only and charges nothing; the screen says so. The doctor can mark the
+  fee as received for online consultations.
+- **Doctor approval.** A new booking arrives as `approval: pending`. The doctor accepts
+  or rejects it from the dashboard; the patient sees pending / accepted / rejected and
+  can pick a new slot if rejected. Rejecting frees the slot.
+- **Online consultations.** A slot can be marked online. The patient joins a video call
+  from the browser (Jitsi Meet link generated per appointment); the fee is settled
+  between patient and doctor by Vodafone Cash, outside the app.
+- **Arabic and English** with full RTL, switchable from any screen.
+- **Installable PWA** (manifest, icons, service worker, standalone display), so it can
+  be added to the home screen on Android and iPhone.
+
+Live demo: https://medical-appointment-demo-19795.web.app

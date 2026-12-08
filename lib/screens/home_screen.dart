@@ -1,14 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/gen/app_localizations.dart';
 import '../models/doctor_model.dart';
 import '../models/user_model.dart';
 import '../services/firestore_service.dart';
 import '../utils/constants.dart';
+import '../utils/error_messages.dart';
+import '../utils/specialty_labels.dart';
 import '../widgets/doctor_card.dart';
+import '../widgets/language_toggle.dart';
 import '../widgets/state_widgets.dart';
 import 'doctor_details_screen.dart';
 import 'doctors_list_screen.dart';
-import '../utils/error_messages.dart';
 
 class HomeScreen extends StatelessWidget {
   final UserModel user;
@@ -17,19 +20,23 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final service = FirestoreService();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Medical Appointments')),
+      appBar: AppBar(
+        title: Text(l.appTitle),
+        actions: const [LanguageToggle()],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           Text(
-            'Hello, ${user.name}',
+            l.helloName(user.name),
             style: Theme.of(context).textTheme.headlineSmall,
           ),
           const SizedBox(height: 6),
-          const Text('Find a doctor and book an available appointment.'),
+          Text(l.homeSubtitle),
           const SizedBox(height: 20),
           TextField(
             readOnly: true,
@@ -41,14 +48,14 @@ class HomeScreen extends StatelessWidget {
                 ),
               );
             },
-            decoration: const InputDecoration(
-              hintText: 'Search doctors or specialties',
-              prefixIcon: Icon(Icons.search),
+            decoration: InputDecoration(
+              hintText: l.searchDoctorsHint,
+              prefixIcon: const Icon(Icons.search),
             ),
           ),
           const SizedBox(height: 28),
           Text(
-            'Specialties',
+            l.specialties,
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 12),
@@ -57,7 +64,7 @@ class HomeScreen extends StatelessWidget {
             runSpacing: 10,
             children: AppConstants.specialties.map((specialty) {
               return ActionChip(
-                label: Text(specialty),
+                label: Text(specialtyLabel(specialty, l)),
                 avatar: const Icon(Icons.medical_services_outlined, size: 18),
                 onPressed: () {
                   Navigator.push(
@@ -78,7 +85,7 @@ class HomeScreen extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'Featured doctors',
+                l.featuredDoctors,
                 style: Theme.of(context).textTheme.titleLarge,
               ),
               TextButton(
@@ -90,7 +97,7 @@ class HomeScreen extends StatelessWidget {
                     ),
                   );
                 },
-                child: const Text('See all'),
+                child: Text(l.seeAll),
               ),
             ],
           ),
@@ -105,13 +112,17 @@ class HomeScreen extends StatelessWidget {
                 );
               }
               if (snapshot.hasError) {
-                return ErrorView(message: 'Could not load doctors: ${friendlyError(snapshot.error!)}');
+                return ErrorView(
+                  message: l.couldNotLoadDoctors(
+                    friendlyError(snapshot.error!, l),
+                  ),
+                );
               }
 
               final doctors = (snapshot.data ?? []).take(5).toList();
               if (doctors.isEmpty) {
-                return const EmptyView(
-                  message: 'No doctors are registered yet. Register a doctor account to add availability.',
+                return EmptyView(
+                  message: l.noDoctorsYet,
                   icon: Icons.medical_services_outlined,
                 );
               }

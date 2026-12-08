@@ -7,6 +7,29 @@ class AppConstants {
   static const String rolePatient = 'patient';
   static const String roleDoctor = 'doctor';
 
+  // Payment methods offered on the booking's payment step.
+  static const String paymentVodafoneCash = 'vodafone_cash';
+  static const String paymentCashAtClinic = 'cash_at_clinic';
+
+  // Stored on the appointment while the checkout is a demo: no money moves.
+  static const String paymentStatusDemo = 'demo';
+
+  // The doctor's decision on a booking.
+  static const String approvalPending = 'pending';
+  static const String approvalAccepted = 'accepted';
+  static const String approvalRejected = 'rejected';
+
+  static String paymentMethodLabel(String method) {
+    switch (method) {
+      case paymentVodafoneCash:
+        return 'Vodafone Cash';
+      case paymentCashAtClinic:
+        return 'Cash at the clinic';
+      default:
+        return method;
+    }
+  }
+
   static const List<String> specialties = [
     'General Medicine',
     'Cardiology',
