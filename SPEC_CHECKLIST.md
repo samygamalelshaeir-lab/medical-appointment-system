@@ -10,7 +10,7 @@ document (sections 5.1–5.6 and the deliverables list).
 | Requirement | Status | Where it is implemented |
 |---|---|---|
 | An appointment booking application that connects patients with doctors and manages available appointment times | Done | Whole app; `lib/screens/`, `lib/services/firestore_service.dart` |
-| 8–10 screens: Login, Registration, Home, Profile, Doctors, Doctor Details, Booking, My Appointments, Doctor Dashboard | Done (9 screens) | `login_screen.dart`, `register_screen.dart`, `home_screen.dart`, `profile_screen.dart`, `doctors_list_screen.dart`, `doctor_details_screen.dart`, `booking_screen.dart`, `my_appointments_screen.dart`, `doctor_dashboard_screen.dart` |
+| 8–10 screens: Login, Registration, Home, Profile, Doctors, Doctor Details, Booking, My Appointments, Doctor Dashboard | Done (10 screens, adding Payment) | `login_screen.dart`, `register_screen.dart`, `home_screen.dart`, `profile_screen.dart`, `doctors_list_screen.dart`, `doctor_details_screen.dart`, `booking_screen.dart`, `payment_screen.dart`, `my_appointments_screen.dart`, `doctor_dashboard_screen.dart` |
 | Requirement 1: Manage doctor profiles and specialties | Done | Doctor registration creates `doctors/{uid}`; Profile screen edits name, phone, specialty, bio, clinic, address, fee; `FirestoreService.updateDoctorProfile` |
 | Requirement 2: Display available appointment slots | Done | Doctor Details streams future `available` slots; `FirestoreService.slotsForDoctor` |
 | Requirement 3: Book and cancel appointments | Done | Booking screen + `bookAppointment`; My Appointments cancel + `cancelAppointment` (also reschedule, confirm, complete) |
@@ -96,3 +96,15 @@ document (sections 5.1–5.6 and the deliverables list).
 - Still not compile-tested here (no Flutter SDK in the build environment);
   run `flutter pub get && flutter test && flutter run` first.
 - Section 9 of `FINAL_REPORT.md` holds the mandatory AI-use declaration.
+
+## Extended feature set (added after the brief)
+
+These go beyond the course brief and are in the same build:
+
+| Feature | Where it lives |
+|---|---|
+| Payment step: Vodafone Cash or cash at the clinic, recorded only, nothing charged | `lib/screens/payment_screen.dart`; `paymentMethod`, `paymentStatus` and `feeReceived` on `appointments` |
+| Doctor approval of a booking (pending / accepted / rejected), with the slot freed on rejection | `approval` on `appointments`; `FirestoreService.setApproval`; doctor Appointments screen |
+| Arabic and English with full right-to-left layout | `lib/l10n/app_en.arb`, `lib/l10n/app_ar.arb`, `AppLocale`, `LanguageToggle` |
+| Online consultations: online slot, browser video call, fee confirmed by the doctor | `isOnline` on slots and appointments, `meetingUrl`, `lib/utils/meeting_link.dart`, `JoinCallButton` |
+| Installable PWA for phones | `web/manifest.json`, `web/index.html`, service worker, `web/icons/` |

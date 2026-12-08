@@ -31,10 +31,16 @@ two patients.
 3. Book and cancel appointments.
 4. Prevent double-booking.
 5. Provide patient and doctor roles.
+6. Record how the patient will pay, without collecting money in the app.
+7. Let the doctor accept or reject a booking, and show the decision to the
+   patient.
+8. Offer online consultations with a video link.
+9. Work in Arabic and English with right-to-left layout.
+10. Install on a phone home screen as a PWA.
 
 Supporting requirements: Firebase Authentication (registration, login,
 logout, password reset), Cloud Firestore integration, full CRUD operations,
-at least five functional screens (the app has nine), input validation,
+at least five functional screens (the app has ten), input validation,
 navigation, error handling, and Firestore security rules. The requirement-by-
 requirement mapping is in `SPEC_CHECKLIST.md`.
 
@@ -42,8 +48,8 @@ requirement mapping is in `SPEC_CHECKLIST.md`.
 
 - **Use-case diagram:** `docs/diagrams/use_case_diagram.svg`
 - **Navigation diagram:** `docs/diagrams/navigation_diagram.svg`
-- **Screens (9):** Login, Registration, Home, Profile, Doctors, Doctor
-  Details, Booking, My Appointments, Doctor Dashboard.
+- **Screens (10):** Login, Registration, Home, Profile, Doctors, Doctor
+  Details, Booking, Payment, My Appointments, Doctor Dashboard.
 - **Architecture:** Flutter/Dart UI organized into screens, widgets, models,
   services, and utilities. `AuthService` wraps Firebase Authentication;
   `FirestoreService` owns all Firestore reads/writes, including the booking,
@@ -100,9 +106,17 @@ Capture these after the first successful run and insert them here:
 ## 10. Limitations and future work
 
 - Ratings are stored but not yet collected from patients after visits.
-- No push notifications or payment integration.
+- The payment step records the chosen method only; no money moves through the
+  app. Online consultation fees are settled between patient and doctor by
+  Vodafone Cash and the doctor marks the fee as received.
+- Notifying the doctor of a new booking needs an outbound message provider
+  (WhatsApp Business Cloud API, or an email sender with a verified domain).
+  The app shows the status inside the app; the outbound hook is not connected.
 - Doctor availability is created slot by slot; recurring weekly schedules are
   a natural extension.
+- The Firebase web configuration is supplied at build time with
+  `--dart-define`, so the repository holds no keys. The Android, iOS and
+  desktop apps are not registered in the demo Firebase project yet.
 
 
 ## 9. AI-use declaration (mandatory – complete before submitting)

@@ -55,6 +55,7 @@ document ID equals the doctor's `users` document ID.
 | `status` | string | `available` or `booked` |
 | `bookedBy` | string \| null | Patient `uid` when booked |
 | `appointmentId` | string \| null | Linked appointment when booked |
+| `isOnline` | bool | `true` when the slot is an online consultation instead of a clinic visit |
 | `createdAt` | timestamp | Creation time |
 
 ## 4. `appointments/{appointmentId}` – bookings
@@ -70,7 +71,13 @@ document ID equals the doctor's `users` document ID.
 | `dateTime` | timestamp | Appointment start |
 | `endTime` | timestamp | Appointment end |
 | `reason` | string | Reason for the visit |
-| `status` | string | `upcoming`, `confirmed`, `completed`, or `cancelled` |
+| `status` | string | `upcoming`, `completed`, or `cancelled` |
+| `approval` | string | `pending`, `accepted`, or `rejected` – the doctor's decision on a new booking |
+| `isOnline` | bool | `true` for an online consultation |
+| `meetingUrl` | string | Video call link, set for online consultations |
+| `paymentMethod` | string | `vodafone_cash` or `cash_at_clinic`, recorded only – no money is collected in the app |
+| `paymentStatus` | string | `demo` in this build |
+| `feeReceived` | bool | The doctor marks the consultation fee as received for online consultations |
 | `createdAt` | timestamp | Booking time |
 
 Example:
@@ -87,6 +94,12 @@ Example:
   "endTime": "<timestamp>",
   "reason": "Chest pain checkup",
   "status": "upcoming",
+  "approval": "pending",
+  "isOnline": false,
+  "meetingUrl": "",
+  "paymentMethod": "vodafone_cash",
+  "paymentStatus": "demo",
+  "feeReceived": false,
   "createdAt": "<server timestamp>"
 }
 ```

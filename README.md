@@ -4,7 +4,7 @@ A Flutter app that connects patients with doctors. Patients search for a doctor 
 
 **Live demo:** https://medical-appointment-demo-19795.web.app
 
-The demo runs this same app against a separate Firebase project, so the Firebase configuration committed here is not the one the demo uses. This repository is the app's source; it is not a byte-for-byte copy of the deployed build.
+No Firebase key is committed. The web configuration is supplied at build time with `--dart-define` (see Configuration), and the live demo is built that way against the Firebase project `medical-appointment-demo-19795`.
 
 Checked end to end on the live demo on 8 December 2026: the doctor list, a doctor profile with its open slots, and a completed booking all work.
 
@@ -27,9 +27,10 @@ Checked end to end on the live demo on 8 December 2026: the doctor list, a docto
 | 4 | Doctors list | `lib/screens/doctors_list_screen.dart` |
 | 5 | Doctor details | `lib/screens/doctor_details_screen.dart` |
 | 6 | Booking | `lib/screens/booking_screen.dart` |
-| 7 | My appointments | `lib/screens/my_appointments_screen.dart` |
-| 8 | Doctor dashboard | `lib/screens/doctor_dashboard_screen.dart` |
-| 9 | Profile | `lib/screens/profile_screen.dart` |
+| 7 | Payment | `lib/screens/payment_screen.dart` |
+| 8 | My appointments | `lib/screens/my_appointments_screen.dart` |
+| 9 | Doctor dashboard | `lib/screens/doctor_dashboard_screen.dart` |
+| 10 | Profile | `lib/screens/profile_screen.dart` |
 
 `AuthGate` decides between the login screen and the app shell, and `MainShell` gives each role its own bottom navigation.
 
@@ -74,9 +75,17 @@ flutter run
 Or build the web version that the demo serves:
 
 ```bash
-flutter build web
+flutter build web --release \
+  --dart-define=FIREBASE_API_KEY=<web api key> \
+  --dart-define=FIREBASE_APP_ID=<web app id> \
+  --dart-define=FIREBASE_MESSAGING_SENDER_ID=<sender id> \
+  --dart-define=FIREBASE_PROJECT_ID=<project id> \
+  --dart-define=FIREBASE_AUTH_DOMAIN=<project>.firebaseapp.com \
+  --dart-define=FIREBASE_STORAGE_BUCKET=<project>.firebasestorage.app
 firebase deploy --only hosting
 ```
+
+The six values come from the web app registered in the Firebase project. The build fails with a clear message if they are missing, so an unconfigured bundle cannot be deployed by accident.
 
 ### Trying the whole flow
 
@@ -88,9 +97,13 @@ firebase deploy --only hosting
 
 ## Configuration
 
-`lib/firebase_options.dart` in this repository is configured for the Firebase project `lab1-2261`, the project this app was built on. The public demo is deployed against a different project, so if you are running this locally, either regenerate the file with `flutterfire configure` or replace its values with your own project's web and Android configuration. Nothing else in the code needs to change.
+`lib/firebase_options.dart` reads the web configuration from build-time values and holds no keys itself. Build with the six `--dart-define` values shown under Running it; without them the app throws a clear error instead of starting unconfigured.
 
-Only the public client configuration is committed. No service account key, no admin credentials and no server secret is in this repository, and none should be added.
+The live demo is built against the Firebase project `medical-appointment-demo-19795`, and that project's web key is restricted to the demo's Hosting domains and to the Firebase APIs the app uses.
+
+For the Android, iOS or desktop apps, register the app in your Firebase project and run `flutterfire configure`; it generates the per-platform options that this repository deliberately does not carry.
+
+No service account key, no admin credentials and no server secret is in this repository, and none should be added.
 
 ## Data model
 

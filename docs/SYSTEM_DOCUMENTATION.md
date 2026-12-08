@@ -40,6 +40,11 @@ The Medical Appointment System solves this with a Flutter mobile application bac
 | FR12 | Destructive actions require confirmation. | Dialogs guard appointment cancellation, slot deletion, and logout. |
 | FR13 | Data persists across restarts. | All domain data is stored in Cloud Firestore. |
 | FR14 | Errors and loading states are visible. | Shared loading, empty, and error widgets plus user-friendly snackbars. |
+| FR15 | A new booking waits for the doctor's decision. | Appointments carry `approval` (`pending`, `accepted`, `rejected`); the doctor accepts or rejects from the dashboard, the patient sees the decision, and a rejected booking frees its slot. |
+| FR16 | Patients choose how they will pay, without paying in the app. | Payment screen after the booking form records `vodafone_cash` or `cash_at_clinic` and states that nothing is charged in this build. |
+| FR17 | Online consultations are supported. | A doctor can mark a slot as an online consultation; the appointment carries a Jitsi Meet link and the doctor can confirm the fee was received. |
+| FR18 | The interface works in Arabic and English. | Flutter localisation (`lib/l10n/`) with full RTL, switchable from any screen and remembered per device. |
+| FR19 | The web build installs on a phone. | PWA manifest, icons, service worker and standalone display in `web/`. |
 
 ## 4. Data entities and operations
 
