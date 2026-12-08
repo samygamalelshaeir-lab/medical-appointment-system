@@ -6,7 +6,7 @@ A Flutter app that connects patients with doctors. Patients search for a doctor 
 
 The demo runs this same app against a separate Firebase project, so the Firebase configuration committed here is not the one the demo uses. This repository is the app's source; it is not a byte-for-byte copy of the deployed build.
 
-Demo status on 8 December 2026: the doctor page on the demo shows `Could not load slots: The database needs an index for this query.` The composite index that query needs is defined in `firestore.indexes.json` but has not been deployed to the demo's Firebase project yet, so booking on the demo does not complete.
+Checked end to end on the live demo on 8 December 2026: the doctor list, a doctor profile with its open slots, and a completed booking all work.
 
 ## What it does
 
