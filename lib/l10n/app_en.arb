@@ -150,8 +150,8 @@
     }
   },
   "transactionNote": "The slot is checked again inside a Firestore transaction when you confirm, so it cannot be double-booked.",
-  "bookedTitle": "Appointment booked",
-  "bookedBody": "Your appointment with Dr. {doctor} is confirmed.\n\nPayment method: {method}\nNo money was collected: this is a demo checkout.\n\nYou can view or cancel the appointment from My Appointments.",
+  "bookedTitle": "Request sent",
+  "bookedBody": "Your request for an appointment with Dr. {doctor} has been sent and is waiting for the doctor to approve it.\n\nPayment method: {method}\nNo money was collected: this is a demo checkout.\n\nYou can view or cancel the request from My Appointments. It shows as accepted once the doctor approves it.",
   "@bookedBody": {
     "placeholders": {
       "doctor": {
