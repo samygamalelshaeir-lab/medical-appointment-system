@@ -1,0 +1,115 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function currentUser() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isPatient() {
+      return signedIn() && currentUser().role == 'patient';
+    }
+
+    function isDoctor() {
+      return signedIn() && currentUser().role == 'doctor';
+    }
+
+    // User account profiles. A user can read, create, and edit only their
+    // own profile. Public doctor information lives in the doctors collection.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if signedIn() && request.auth.uid == uid;
+      allow update: if signedIn() && request.auth.uid == uid;
+      allow delete: if false;
+    }
+
+    // Public doctor profiles. Only the owning doctor may write a profile.
+    match /doctors/{doctorId} {
+      allow read: if signedIn();
+      allow create: if isDoctor() && request.auth.uid == doctorId;
+      allow update: if isDoctor() && request.auth.uid == doctorId;
+      allow delete: if false;
+    }
+
+    // Availability slots.
+    // - Doctors create and delete their own available slots.
+    // - A patient may book an available slot only for themselves.
+    // - A patient may free their own booked slot when cancelling.
+    // - The owning doctor may also update a slot, for example when
+    //   cancelling an appointment from the doctor side.
+    match /availability_slots/{slotId} {
+      allow read: if signedIn();
+
+      allow create: if isDoctor()
+        && request.resource.data.doctorId == request.auth.uid
+        && request.resource.data.status == 'available';
+
+      allow update: if
+        (
+          isDoctor()
+          && resource.data.doctorId == request.auth.uid
+          && request.resource.data.doctorId == resource.data.doctorId
+        )
+        ||
+        (
+          isPatient()
+          && resource.data.status == 'available'
+          && request.resource.data.status == 'booked'
+          && request.resource.data.bookedBy == request.auth.uid
+          && request.resource.data.doctorId == resource.data.doctorId
+          && request.resource.data.startTime == resource.data.startTime
+          && request.resource.data.endTime == resource.data.endTime
+        )
+        ||
+        (
+          isPatient()
+          && resource.data.status == 'booked'
+          && resource.data.bookedBy == request.auth.uid
+          && request.resource.data.status == 'available'
+          && request.resource.data.bookedBy == null
+          && request.resource.data.appointmentId == null
+          && request.resource.data.doctorId == resource.data.doctorId
+          && request.resource.data.startTime == resource.data.startTime
+          && request.resource.data.endTime == resource.data.endTime
+        );
+
+      allow delete: if isDoctor()
+        && resource.data.doctorId == request.auth.uid
+        && resource.data.status == 'available';
+    }
+
+    // Appointments are visible only to their patient and doctor.
+    match /appointments/{appointmentId} {
+      allow read: if signedIn()
+        && (
+          resource.data.patientId == request.auth.uid
+          || resource.data.doctorId == request.auth.uid
+        );
+
+      allow create: if isPatient()
+        && request.resource.data.patientId == request.auth.uid
+        && request.resource.data.status == 'upcoming';
+
+      allow update: if signedIn()
+        && (
+          resource.data.patientId == request.auth.uid
+          || resource.data.doctorId == request.auth.uid
+        )
+        && request.resource.data.patientId == resource.data.patientId
+        && request.resource.data.doctorId == resource.data.doctorId;
+
+      // Only a cancelled appointment record can be removed, and only by
+      // its own patient or doctor.
+      allow delete: if signedIn()
+        && resource.data.status == 'cancelled'
+        && (
+          resource.data.patientId == request.auth.uid
+          || resource.data.doctorId == request.auth.uid
+        );
+    }
+  }
+}
