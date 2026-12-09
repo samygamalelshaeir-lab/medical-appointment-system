@@ -17,6 +17,16 @@ class FirestoreService {
   FirestoreService({FirebaseFirestore? firestore})
       : _firestore = firestore ?? FirebaseFirestore.instance;
 
+  /// True when this account is listed in the admins collection. Admin
+  /// screens and the owner-only rules both hang off this document.
+  Future<bool> isAdmin(String uid) async {
+    final doc = await _firestore
+        .collection(AppConstants.adminsCollection)
+        .doc(uid)
+        .get();
+    return doc.exists;
+  }
+
   CollectionReference<Map<String, dynamic>> get _users =>
       _firestore.collection(AppConstants.usersCollection);
 

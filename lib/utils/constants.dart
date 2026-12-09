@@ -9,7 +9,10 @@ class AppConstants {
 
   /// The account that may verify doctors. The security rules allow the
   /// verified flag to be changed by this address only.
-  static const String adminEmail = 'samygamalelshaeir@gmail.com';
+  /// Documents in this collection, keyed by uid, are the app's admins.
+  /// Kept in Firestore rather than in code so the owner's address is not
+  /// published in the repository.
+  static const String adminsCollection = 'admins';
 
   /// Version of the privacy policy and terms a person accepts at sign-up.
   static const String consentVersion = '2026-12-09';

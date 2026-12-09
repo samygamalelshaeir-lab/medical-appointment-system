@@ -26,10 +26,19 @@ service cloud.firestore {
       return signedIn() && profile().role == 'doctor';
     }
 
-    // The app owner. Only this account may flip the verified flag on a doctor.
+    // The app owner. Admins are listed by uid in the admins collection, so
+    // the owner's address is not published in this repository. Only an admin
+    // may flip the verified flag on a doctor or edit clinics.
     function isOwner() {
       return signedIn()
-        && request.auth.token.email == 'samygamalelshaeir@gmail.com';
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // The admin list itself is readable only by the admin it names, and is
+    // written from the Firebase console, never from the app.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
     }
 
     // A user profile is private: its owner reads and writes it, nobody else.

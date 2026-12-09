@@ -43,15 +43,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _isSaving = false;
   bool _initialized = false;
 
-  bool get _isOwner =>
-      (_authService.currentUser?.email ?? '').toLowerCase() ==
-      AppConstants.adminEmail;
+  bool _isOwner = false;
 
   @override
   void initState() {
     super.initState();
     _nameController.text = widget.user.name;
     _phoneController.text = widget.user.phone;
+    _loadOwner();
+  }
+
+  /// Admin screens are shown only to accounts listed in the admins
+  /// collection, so the owner's address never has to live in the code.
+  Future<void> _loadOwner() async {
+    final uid = _authService.currentUser?.uid;
+    if (uid == null) return;
+    final isOwner = await _firestoreService.isAdmin(uid);
+    if (!mounted) return;
+    setState(() => _isOwner = isOwner);
   }
 
   @override
