@@ -6,6 +6,7 @@ import '../models/doctor_model.dart';
 import '../models/time_slot_model.dart';
 import '../models/user_model.dart';
 import '../services/firestore_service.dart';
+import '../utils/booking_mode.dart';
 import '../utils/specialty_labels.dart';
 import '../utils/turn_queue.dart';
 import '../utils/validators.dart';
@@ -37,9 +38,14 @@ class _BookingScreenState extends State<BookingScreen> {
   bool _urgent = false;
   int _urgentLeft = 0;
 
+  /// How the patient will attend. It starts on the slot's own type and, on a
+  /// clinic slot, the patient may switch it to an online consultation.
+  late VisitMode _mode;
+
   @override
   void initState() {
     super.initState();
+    _mode = BookingMode.defaultForSlot(slotIsOnline: widget.slot.isOnline);
     _loadUrgentPlaces();
   }
 
@@ -83,6 +89,7 @@ class _BookingScreenState extends State<BookingScreen> {
           reason: _reasonController.text.trim(),
           urgent: _urgent,
           urgentReason: _urgentController.text.trim(),
+          online: _mode == VisitMode.online,
         ),
       ),
     );
@@ -117,7 +124,7 @@ class _BookingScreenState extends State<BookingScreen> {
                         const SizedBox(height: 6),
                         Text(specialtyLabel(widget.doctor.specialty, l)),
                         const SizedBox(height: 10),
-                        ModeChip(isOnline: widget.slot.isOnline),
+                        ModeChip(isOnline: _mode == VisitMode.online),
                         const SizedBox(height: 16),
                         Row(
                           children: [
@@ -156,6 +163,45 @@ class _BookingScreenState extends State<BookingScreen> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 24),
+                if (BookingMode.canChoose(slotIsOnline: widget.slot.isOnline))
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l.visitModeTitle,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            l.visitModeHint,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 12),
+                          SegmentedButton<VisitMode>(
+                            segments: [
+                              ButtonSegment<VisitMode>(
+                                value: VisitMode.clinic,
+                                icon: const Icon(Icons.local_hospital_outlined),
+                                label: Text(l.visitInClinic),
+                              ),
+                              ButtonSegment<VisitMode>(
+                                value: VisitMode.online,
+                                icon: const Icon(Icons.videocam_outlined),
+                                label: Text(l.onlineConsultation),
+                              ),
+                            ],
+                            selected: {_mode},
+                            onSelectionChanged: (values) =>
+                                setState(() => _mode = values.first),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 24),
                 CustomTextField(
                   controller: _reasonController,
@@ -217,7 +263,9 @@ class _BookingScreenState extends State<BookingScreen> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  widget.slot.isOnline ? l.onlineFeeNote : l.nextPaymentNote,
+                  _mode == VisitMode.online
+                      ? l.onlineFeeNote
+                      : l.nextPaymentNote,
                 ),
                 const SizedBox(height: 24),
                 ElevatedButton(

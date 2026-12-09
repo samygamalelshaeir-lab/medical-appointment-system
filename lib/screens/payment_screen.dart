@@ -6,6 +6,7 @@ import '../models/doctor_model.dart';
 import '../models/time_slot_model.dart';
 import '../models/user_model.dart';
 import '../services/firestore_service.dart';
+import '../utils/booking_mode.dart';
 import '../utils/constants.dart';
 import '../utils/payment_labels.dart';
 import '../utils/error_messages.dart';
@@ -27,6 +28,10 @@ class PaymentScreen extends StatefulWidget {
   final bool urgent;
   final String urgentReason;
 
+  /// True when the patient asked for an online consultation, whatever the
+  /// slot's own type is.
+  final bool online;
+
   const PaymentScreen({
     super.key,
     required this.user,
@@ -35,6 +40,7 @@ class PaymentScreen extends StatefulWidget {
     required this.reason,
     this.urgent = false,
     this.urgentReason = '',
+    this.online = false,
   });
 
   @override
@@ -45,6 +51,17 @@ class _PaymentScreenState extends State<PaymentScreen> {
   final _service = FirestoreService();
   String _method = AppConstants.paymentVodafoneCash;
   bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // An online consultation is paid to the doctor's Vodafone Cash number,
+    // so cash at the clinic can never be the selected method for it.
+    _method = BookingMode.paymentMethod(_mode, _method);
+  }
+
+  VisitMode get _mode =>
+      widget.online ? VisitMode.online : VisitMode.clinic;
 
   Future<void> _submit() async {
     final l = AppLocalizations.of(context);
@@ -62,6 +79,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
         paymentMethod: _method,
         urgent: widget.urgent,
         urgentReason: widget.urgentReason,
+        online: widget.online,
       );
       if (!mounted) return;
 
@@ -198,7 +216,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
             : widget.doctor.consultationFee)
         .toStringAsFixed(0);
     final scheme = Theme.of(context).colorScheme;
-    final isOnline = widget.slot.isOnline;
+    final isOnline = widget.online;
 
     return Scaffold(
       appBar: AppBar(title: Text(l.paymentTitle)),

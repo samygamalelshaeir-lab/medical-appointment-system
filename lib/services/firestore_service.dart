@@ -757,9 +757,13 @@ class FirestoreService {
     String source = AppConstants.appointmentSourceBooking,
     bool urgent = false,
     String urgentReason = '',
+    bool? online,
   }) async {
     final slotRef = _slots.doc(slot.id);
     final appointmentRef = _appointments.doc();
+    // The patient may ask for an online consultation on a clinic slot. The
+    // slot keeps its own type; only the appointment records the mode.
+    final onlineVisit = online ?? slot.isOnline;
 
     await _firestore.runTransaction((transaction) async {
       final slotSnapshot = await transaction.get(slotRef);
@@ -789,8 +793,8 @@ class FirestoreService {
         fee: urgent ? doctor.effectiveUrgentFee : doctor.consultationFee,
         paymentStatus: AppConstants.paymentStatusDemo,
         approval: AppConstants.approvalPending,
-        isOnline: currentSlot.isOnline,
-        meetingUrl: currentSlot.isOnline ? newMeetingLink() : '',
+        isOnline: onlineVisit,
+        meetingUrl: onlineVisit ? newMeetingLink() : '',
         status: 'upcoming',
         source: source,
         urgent: urgent,

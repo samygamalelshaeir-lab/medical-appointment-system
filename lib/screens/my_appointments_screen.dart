@@ -6,7 +6,6 @@ import '../models/appointment_model.dart';
 import '../models/time_slot_model.dart';
 import '../models/user_model.dart';
 import '../services/firestore_service.dart';
-import '../utils/constants.dart';
 import '../utils/payment_labels.dart';
 import '../utils/error_messages.dart';
 import '../utils/specialty_labels.dart';

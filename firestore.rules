@@ -297,7 +297,12 @@ service cloud.firestore {
         && request.resource.data.patientId == request.auth.uid
         && request.resource.data.status == 'upcoming'
         && request.resource.data.approval == 'pending'
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        // An online consultation must carry the video room link the patient
+        // is going to open; a clinic visit must not claim one.
+        && (request.resource.data.get('isOnline', false) == false
+            || (request.resource.data.meetingUrl is string
+                && request.resource.data.meetingUrl.size() > 0));
 
       // The patient may cancel, move to another slot or edit the reason.
       // The doctor may only accept, reject, complete or confirm the fee.
