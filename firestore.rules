@@ -116,10 +116,22 @@ service cloud.firestore {
     // that offer has to name a slot that is free and belongs to the same
     // doctor, so the rule checks the slot itself.
     match /waiting_list/{entryId} {
-      // A waiting entry holds a name, a phone and a place in line, and both
-      // the patient's screens and the doctor's screens read it. Any signed-in
-      // account may read entries; writes stay limited below.
-      allow get, list: if signedIn();
+      // A waiting entry holds a name, a phone and a place in line, so it is
+      // private to the two people it concerns: the patient who joined the
+      // line and the doctor whose line it is. Every screen in the app queries
+      // one or the other (patientId == self or doctorId == self), so no other
+      // reader needs access.
+      allow get: if signedIn()
+        && (
+          resource.data.patientId == request.auth.uid
+          || resource.data.doctorId == request.auth.uid
+        );
+
+      allow list: if signedIn()
+        && (
+          resource.data.patientId == request.auth.uid
+          || resource.data.doctorId == request.auth.uid
+        );
 
       allow create: if isPatient()
         && request.resource.data.patientId == request.auth.uid
