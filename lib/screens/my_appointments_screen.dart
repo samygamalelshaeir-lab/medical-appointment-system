@@ -372,6 +372,47 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                                 position: appointment.position,
                               ),
                             ],
+                            if (appointment.isUrgent) ...[
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.priority_high,
+                                    size: 16,
+                                    color: Colors.red,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    l.urgentBadge,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      appointment.urgentIsPending
+                                          ? l.urgentPendingNote
+                                          : appointment.urgentIsApproved
+                                              ? l.urgentApproved
+                                              : l.urgentDeclined,
+                                      style: const TextStyle(fontSize: 13),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (appointment.urgentDecidedBy.isNotEmpty)
+                                Text(
+                                  l.urgentDecisionLine(
+                                    appointment.urgentDecidedBy,
+                                    timeFormat.format(
+                                      appointment.urgentDecidedAt ??
+                                          appointment.dateTime,
+                                    ),
+                                  ),
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                            ],
                             if (appointment.reason.isNotEmpty) ...[
                               const SizedBox(height: 8),
                               Text(l.reasonPrefix(appointment.reason)),

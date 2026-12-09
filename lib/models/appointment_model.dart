@@ -38,6 +38,20 @@ class AppointmentModel {
   final bool noShow;
   final DateTime? createdAt;
 
+  /// True when the patient asked for this visit to be treated as urgent.
+  final bool urgent;
+
+  /// One line from the patient on why the visit is urgent.
+  final String urgentReason;
+
+  /// `pending` while the doctor still has to answer, then `approved` or
+  /// `declined`. Empty on an ordinary booking.
+  final String urgentStatus;
+
+  /// Who answered the urgent request, and when. Kept as the audit line.
+  final String urgentDecidedBy;
+  final DateTime? urgentDecidedAt;
+
   /// The patient's place in the doctor's day, 1 for the first patient. Set by
   /// the doctor's app, which is the side that can see the whole queue; 0 means
   /// it has not been worked out yet.
@@ -65,7 +79,19 @@ class AppointmentModel {
     this.noShow = false,
     this.createdAt,
     this.position = 0,
+    this.urgent = false,
+    this.urgentReason = '',
+    this.urgentStatus = '',
+    this.urgentDecidedBy = '',
+    this.urgentDecidedAt,
   });
+
+  /// True once the doctor has answered the urgent request.
+  bool get isUrgent => urgent;
+
+  bool get urgentIsPending => urgent && urgentStatus == 'pending';
+  bool get urgentIsApproved => urgent && urgentStatus == 'approved';
+  bool get urgentIsDeclined => urgent && urgentStatus == 'declined';
 
   bool get isCancelled => status == 'cancelled';
   bool get isCompleted => status == 'completed';
@@ -105,6 +131,11 @@ class AppointmentModel {
       noShow: map['noShow'] as bool? ?? false,
       createdAt: _toDateTime(map['createdAt']),
       position: (map['position'] as num?)?.toInt() ?? 0,
+      urgent: map['urgent'] as bool? ?? false,
+      urgentReason: map['urgentReason'] as String? ?? '',
+      urgentStatus: map['urgentStatus'] as String? ?? '',
+      urgentDecidedBy: map['urgentDecidedBy'] as String? ?? '',
+      urgentDecidedAt: _toDateTime(map['urgentDecidedAt']),
     );
   }
 
@@ -129,6 +160,12 @@ class AppointmentModel {
       'source': source,
       'noShow': noShow,
       'position': position,
+      'urgent': urgent,
+      'urgentReason': urgentReason,
+      'urgentStatus': urgentStatus,
+      'urgentDecidedBy': urgentDecidedBy,
+      'urgentDecidedAt':
+          urgentDecidedAt == null ? null : Timestamp.fromDate(urgentDecidedAt!),
       'createdAt': createdAt == null
           ? FieldValue.serverTimestamp()
           : Timestamp.fromDate(createdAt!),

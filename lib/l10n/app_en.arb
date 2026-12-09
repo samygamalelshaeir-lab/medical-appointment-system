@@ -491,5 +491,40 @@
         "type": "String"
       }
     }
+  },
+  "urgentVisit": "Urgent visit",
+  "urgentHint": "Your doctor or the secretary answers this request, and on approval you take the next free slot.",
+  "urgentReason": "Why is it urgent?",
+  "urgentReasonHint": "One line is enough.",
+  "urgentLeftToday": "Urgent places left today: {count}",
+  "urgentNoneLeft": "No urgent place is left today. You can still book a normal appointment or join the waiting list.",
+  "urgentBadge": "Urgent",
+  "urgentPendingNote": "Your urgent request is waiting for the doctor to answer.",
+  "urgentApproved": "Approved as urgent",
+  "urgentDeclined": "The doctor could not take this as urgent",
+  "urgentDecisionLine": "{name}, {when}",
+  "approveUrgent": "Approve",
+  "declineUrgent": "Decline",
+  "urgentApprovedSnack": "Approved. The patient moved to the next free slot.",
+  "urgentDeclinedSnack": "Declined. The appointment stays as it was booked.",
+  "urgentNoFreeSlot": "There is no free slot to move this patient to.",
+  "clinicUrgentSlots": "Urgent places per day",
+  "clinicUrgentSlotsHint": "How many urgent visits the clinic takes in one day.",
+  "@urgentLeftToday": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@urgentDecisionLine": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
   }
 }

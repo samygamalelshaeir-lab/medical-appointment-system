@@ -26,6 +26,11 @@ class DoctorModel {
   /// The day [delayMinutes] belongs to, as `yyyy-mm-dd`.
   final String delayDate;
 
+  /// How many urgent visits the doctor has taken on [urgentDate]. Read by
+  /// patients so they know whether an urgent place is still free today.
+  final int urgentUsed;
+  final String urgentDate;
+
   const DoctorModel({
     required this.uid,
     required this.name,
@@ -42,6 +47,8 @@ class DoctorModel {
     this.isVerified = false,
     this.delayMinutes = 0,
     this.delayDate = '',
+    this.urgentUsed = 0,
+    this.urgentDate = '',
   });
 
   factory DoctorModel.fromMap(String uid, Map<String, dynamic> map) {
@@ -61,6 +68,8 @@ class DoctorModel {
       isVerified: map['isVerified'] as bool? ?? false,
       delayMinutes: (map['delayMinutes'] as num?)?.toInt() ?? 0,
       delayDate: map['delayDate'] as String? ?? '',
+      urgentUsed: (map['urgentUsed'] as num?)?.toInt() ?? 0,
+      urgentDate: map['urgentDate'] as String? ?? '',
     );
   }
 
@@ -82,6 +91,8 @@ class DoctorModel {
       'isAvailable': isAvailable,
       'delayMinutes': delayMinutes,
       'delayDate': delayDate,
+      'urgentUsed': urgentUsed,
+      'urgentDate': urgentDate,
     };
   }
 
@@ -100,6 +111,8 @@ class DoctorModel {
     bool? isVerified,
     int? delayMinutes,
     String? delayDate,
+    int? urgentUsed,
+    String? urgentDate,
   }) {
     return DoctorModel(
       uid: uid,
@@ -117,6 +130,8 @@ class DoctorModel {
       isVerified: isVerified ?? this.isVerified,
       delayMinutes: delayMinutes ?? this.delayMinutes,
       delayDate: delayDate ?? this.delayDate,
+      urgentUsed: urgentUsed ?? this.urgentUsed,
+      urgentDate: urgentDate ?? this.urgentDate,
     );
   }
 }

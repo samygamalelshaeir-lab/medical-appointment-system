@@ -22,6 +22,8 @@ class PaymentScreen extends StatefulWidget {
   final DoctorModel doctor;
   final TimeSlotModel slot;
   final String reason;
+  final bool urgent;
+  final String urgentReason;
 
   const PaymentScreen({
     super.key,
@@ -29,6 +31,8 @@ class PaymentScreen extends StatefulWidget {
     required this.doctor,
     required this.slot,
     required this.reason,
+    this.urgent = false,
+    this.urgentReason = '',
   });
 
   @override
@@ -54,6 +58,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
         slot: widget.slot,
         reason: widget.reason,
         paymentMethod: _method,
+        urgent: widget.urgent,
+        urgentReason: widget.urgentReason,
       );
       if (!mounted) return;
 
@@ -79,6 +85,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 ),
                 style: const TextStyle(fontWeight: FontWeight.w600),
               ),
+              if (widget.urgent) ...[
+                const SizedBox(height: 8),
+                Text(l.urgentPendingNote),
+              ],
             ],
           ),
           actions: [

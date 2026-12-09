@@ -5,7 +5,9 @@ import '../l10n/gen/app_localizations.dart';
 import '../models/doctor_model.dart';
 import '../models/time_slot_model.dart';
 import '../models/user_model.dart';
+import '../services/firestore_service.dart';
 import '../utils/specialty_labels.dart';
+import '../utils/turn_queue.dart';
 import '../utils/validators.dart';
 import '../widgets/custom_text_field.dart';
 import '../widgets/mode_chip.dart';
@@ -30,10 +32,42 @@ class BookingScreen extends StatefulWidget {
 class _BookingScreenState extends State<BookingScreen> {
   final _formKey = GlobalKey<FormState>();
   final _reasonController = TextEditingController();
+  final _urgentController = TextEditingController();
+
+  bool _urgent = false;
+  int _urgentLeft = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUrgentPlaces();
+  }
+
+  /// How many urgent places the clinic still has for the day of this slot.
+  Future<void> _loadUrgentPlaces() async {
+    try {
+      final service = FirestoreService();
+      final doctor = await service.doctorOnce(widget.doctor.uid);
+      var cap = 2;
+      if (widget.doctor.clinicId.isNotEmpty) {
+        final clinic =
+            await service.clinicStream(widget.doctor.clinicId).first;
+        cap = clinic?.urgentSlotsPerDay ?? cap;
+      }
+      final day = dayKey(widget.slot.startTime);
+      final used =
+          doctor != null && doctor.urgentDate == day ? doctor.urgentUsed : 0;
+      if (!mounted) return;
+      setState(() => _urgentLeft = cap - used > 0 ? cap - used : 0);
+    } catch (_) {
+      // The switch simply stays off; a normal booking still works.
+    }
+  }
 
   @override
   void dispose() {
     _reasonController.dispose();
+    _urgentController.dispose();
     super.dispose();
   }
 
@@ -47,6 +81,8 @@ class _BookingScreenState extends State<BookingScreen> {
           doctor: widget.doctor,
           slot: widget.slot,
           reason: _reasonController.text.trim(),
+          urgent: _urgent,
+          urgentReason: _urgentController.text.trim(),
         ),
       ),
     );
@@ -127,6 +163,54 @@ class _BookingScreenState extends State<BookingScreen> {
                   textInputAction: TextInputAction.done,
                   validator: (value) =>
                       Validators.requiredField(value, l.reasonForVisit, l),
+                ),
+                const SizedBox(height: 16),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: _urgent,
+                          onChanged: _urgentLeft > 0
+                              ? (value) => setState(() => _urgent = value)
+                              : null,
+                          title: Text(l.urgentVisit),
+                          subtitle: Text(
+                            _urgentLeft > 0
+                                ? l.urgentLeftToday(_urgentLeft)
+                                : l.urgentNoneLeft,
+                          ),
+                        ),
+                        if (_urgent) ...[
+                          CustomTextField(
+                            controller: _urgentController,
+                            label: l.urgentReason,
+                            hint: l.urgentReasonHint,
+                            icon: Icons.priority_high,
+                            maxLines: 2,
+                            textInputAction: TextInputAction.done,
+                            validator: (value) => Validators.requiredField(
+                              value,
+                              l.urgentReason,
+                              l,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            l.urgentHint,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 8),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Text(

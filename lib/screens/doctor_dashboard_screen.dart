@@ -292,6 +292,48 @@ class DoctorDashboardScreen extends StatelessWidget {
                                     ),
                                   ),
                                 ],
+                                if (doctor != null &&
+                                    appointment.urgentIsPending) ...[
+                                  const SizedBox(height: 8),
+                                  Chip(
+                                    avatar: const Icon(
+                                      Icons.priority_high,
+                                      size: 16,
+                                      color: Colors.red,
+                                    ),
+                                    label: Text(l.urgentBadge),
+                                  ),
+                                  if (appointment.urgentReason.isNotEmpty)
+                                    Text(appointment.urgentReason),
+                                  const SizedBox(height: 8),
+                                  _UrgentActions(
+                                    appointment: appointment,
+                                    doctor: doctor,
+                                  ),
+                                ] else if (appointment.isUrgent) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    appointment.urgentIsApproved
+                                        ? l.urgentApproved
+                                        : l.urgentDeclined,
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      color: appointment.urgentIsApproved
+                                          ? Colors.red.shade700
+                                          : null,
+                                    ),
+                                  ),
+                                  if (appointment.urgentDecidedBy.isNotEmpty)
+                                    Text(
+                                      l.urgentDecisionLine(
+                                        appointment.urgentDecidedBy,
+                                        timeFormat.format(
+                                          appointment.urgentDecidedAt ??
+                                              appointment.dateTime,
+                                        ),
+                                      ),
+                                    ),
+                                ],
                                 if (appointment.source ==
                                     AppConstants
                                         .appointmentSourceWaitingList) ...[
@@ -697,6 +739,74 @@ class _DelayCardState extends State<_DelayCard> {
           ],
         ),
       ),
+    );
+  }
+}
+
+
+/// Approve or decline an urgent request in one tap. The decision, who made it
+/// and when are written onto the appointment, so both sides see the same
+/// audit line.
+class _UrgentActions extends StatefulWidget {
+  final AppointmentModel appointment;
+  final DoctorModel doctor;
+
+  const _UrgentActions({required this.appointment, required this.doctor});
+
+  @override
+  State<_UrgentActions> createState() => _UrgentActionsState();
+}
+
+class _UrgentActionsState extends State<_UrgentActions> {
+  bool _busy = false;
+
+  Future<void> _decide({required bool approve}) async {
+    final l = AppLocalizations.of(context);
+    setState(() => _busy = true);
+    try {
+      final service = FirestoreService();
+      String message;
+      if (approve) {
+        final moved = await service.approveUrgent(
+          appointment: widget.appointment,
+          doctor: widget.doctor,
+        );
+        message = moved ? l.urgentApprovedSnack : l.urgentNoFreeSlot;
+      } else {
+        await service.declineUrgent(
+          appointment: widget.appointment,
+          doctor: widget.doctor,
+        );
+        message = l.urgentDeclinedSnack;
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(friendlyError(e, l))));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        FilledButton(
+          onPressed: _busy ? null : () => _decide(approve: true),
+          child: Text(l.approveUrgent),
+        ),
+        OutlinedButton(
+          onPressed: _busy ? null : () => _decide(approve: false),
+          child: Text(l.declineUrgent),
+        ),
+      ],
     );
   }
 }

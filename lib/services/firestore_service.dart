@@ -337,6 +337,121 @@ class FirestoreService {
         .toList();
   }
 
+  /// The first free slot the doctor still has ahead of them, or null.
+  Future<TimeSlotModel?> nextFreeSlot(String doctorId) async {
+    final snapshot = await _slots
+        .where('doctorId', isEqualTo: doctorId)
+        .where('status', isEqualTo: 'available')
+        .orderBy('startTime')
+        .get();
+    for (final doc in snapshot.docs) {
+      final slot = TimeSlotModel.fromMap(doc.id, doc.data());
+      if (slot.isPast) continue;
+      return slot;
+    }
+    return null;
+  }
+
+  /// Approves an urgent request: the patient moves to the doctor's next free
+  /// slot, the visit is marked urgent on both sides, and the decision is
+  /// written down with who made it and when.
+  ///
+  /// Returns false when the doctor has no free slot to move the patient to.
+  Future<bool> approveUrgent({
+    required AppointmentModel appointment,
+    required DoctorModel doctor,
+  }) async {
+    final next = await nextFreeSlot(doctor.uid);
+    if (next == null) return false;
+
+    final appointmentRef = _appointments.doc(appointment.id);
+    final slotRef = _slots.doc(next.id);
+    final oldSlotRef = _slots.doc(appointment.slotId);
+
+    await _firestore.runTransaction((transaction) async {
+      final appointmentSnapshot = await transaction.get(appointmentRef);
+      if (!appointmentSnapshot.exists) {
+        throw const AppError(AppErrorKind.appointmentMissing);
+      }
+      final slotSnapshot = await transaction.get(slotRef);
+      if (!slotSnapshot.exists) {
+        throw const AppError(AppErrorKind.slotMissing);
+      }
+      final current = TimeSlotModel.fromMap(slotSnapshot.id, slotSnapshot.data()!);
+      if (!current.isAvailable) {
+        throw const AppError(AppErrorKind.slotUnavailable);
+      }
+
+      // Firestore transactions require all reads before any writes, so the
+      // patient's previous slot is read here, before the updates below.
+      final oldSlotSnapshot = oldSlotRef.id != slotRef.id
+          ? await transaction.get(oldSlotRef)
+          : null;
+
+      transaction.update(slotRef, {
+        'status': 'booked',
+        'bookedBy': appointment.patientId,
+        'appointmentId': appointment.id,
+      });
+      transaction.update(appointmentRef, {
+        'slotId': current.id,
+        'dateTime': Timestamp.fromDate(current.startTime),
+        'endTime': Timestamp.fromDate(current.endTime),
+        'isOnline': current.isOnline,
+        'urgentStatus': 'approved',
+        'urgentDecidedBy': doctor.name,
+        'urgentDecidedAt': Timestamp.fromDate(DateTime.now()),
+        'approval': AppConstants.approvalAccepted,
+        'status': 'upcoming',
+      });
+
+      if (oldSlotSnapshot != null && oldSlotSnapshot.exists) {
+        final oldSlot =
+            TimeSlotModel.fromMap(oldSlotSnapshot.id, oldSlotSnapshot.data()!);
+        if (oldSlot.appointmentId == appointment.id) {
+          transaction.update(oldSlotRef, {
+            'status': 'available',
+            'bookedBy': null,
+            'appointmentId': null,
+          });
+        }
+      }
+    });
+
+    await _offerIfFree(doctorId: doctor.uid, slotId: appointment.slotId);
+    await syncQueuePositions(doctorId: doctor.uid, day: next.startTime);
+    await notifyTurnTimes(
+      doctorId: doctor.uid,
+      day: next.startTime,
+      delayMinutes: delayForDay(
+        delayDate: doctor.delayDate,
+        delayMinutes: doctor.delayMinutes,
+        day: next.startTime,
+      ),
+    );
+
+    final day = dayKey(next.startTime);
+    final used = doctor.urgentDate == day ? doctor.urgentUsed : 0;
+    await _doctors.doc(doctor.uid).update({
+      'urgentUsed': used + 1,
+      'urgentDate': day,
+    });
+    return true;
+  }
+
+  /// Declines an urgent request. The booking stays as it was; only the urgent
+  /// flag is answered, and the answer is recorded.
+  Future<void> declineUrgent({
+    required AppointmentModel appointment,
+    required DoctorModel doctor,
+  }) async {
+    await _appointments.doc(appointment.id).update({
+      'urgentStatus': 'declined',
+      'urgentDecidedBy': doctor.name,
+      'urgentDecidedAt': Timestamp.fromDate(DateTime.now()),
+    });
+  }
+
   /// Numbers the doctor's patients for [day] so each one can see their place.
   ///
   /// The doctor's app is the only side that can see the whole queue: a booked
@@ -640,6 +755,8 @@ class FirestoreService {
     required String reason,
     required String paymentMethod,
     String source = AppConstants.appointmentSourceBooking,
+    bool urgent = false,
+    String urgentReason = '',
   }) async {
     final slotRef = _slots.doc(slot.id);
     final appointmentRef = _appointments.doc();
@@ -674,6 +791,9 @@ class FirestoreService {
         meetingUrl: currentSlot.isOnline ? newMeetingLink() : '',
         status: 'upcoming',
         source: source,
+        urgent: urgent,
+        urgentReason: urgentReason.trim(),
+        urgentStatus: urgent ? 'pending' : '',
       );
 
       transaction.set(appointmentRef, appointment.toMap());

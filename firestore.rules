@@ -302,7 +302,11 @@ service cloud.firestore {
           isDoctor()
           && resource.data.doctorId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
-            ['approval', 'status', 'feeReceived', 'noShow', 'position']
+            [
+              'approval', 'status', 'feeReceived', 'noShow', 'position',
+              'urgentStatus', 'urgentDecidedBy', 'urgentDecidedAt',
+              'slotId', 'dateTime', 'endTime', 'isOnline'
+            ]
           )
         );
 

@@ -55,6 +55,7 @@ class _ClinicEditScreenState extends State<ClinicEditScreen> {
   late final TextEditingController _address;
   late final TextEditingController _phone;
   late final TextEditingController _hours;
+  late final TextEditingController _urgentSlots;
 
   late String _specialty;
   late bool _active;
@@ -73,6 +74,9 @@ class _ClinicEditScreenState extends State<ClinicEditScreen> {
     _address = TextEditingController(text: clinic?.address ?? '');
     _phone = TextEditingController(text: clinic?.phone ?? '');
     _hours = TextEditingController(text: clinic?.hours ?? '');
+    _urgentSlots = TextEditingController(
+      text: (clinic?.urgentSlotsPerDay ?? 2).toString(),
+    );
     _specialty = clinic?.specialty ?? AppConstants.specialties.first;
     _active = clinic?.active ?? true;
     _logo = clinic?.logo ?? '';
@@ -89,6 +93,7 @@ class _ClinicEditScreenState extends State<ClinicEditScreen> {
     _address.dispose();
     _phone.dispose();
     _hours.dispose();
+    _urgentSlots.dispose();
     for (final draft in _services) {
       draft.dispose();
     }
@@ -141,6 +146,7 @@ class _ClinicEditScreenState extends State<ClinicEditScreen> {
       logo: _logo,
       services: services,
       active: _active,
+      urgentSlotsPerDay: int.tryParse(_urgentSlots.text.trim()) ?? 2,
     );
 
     setState(() => _saving = true);
@@ -278,6 +284,14 @@ class _ClinicEditScreenState extends State<ClinicEditScreen> {
               label: l.workingHours,
               hint: l.workingHoursHint,
               icon: Icons.schedule,
+            ),
+            const SizedBox(height: 16),
+            CustomTextField(
+              controller: _urgentSlots,
+              label: l.clinicUrgentSlots,
+              hint: l.clinicUrgentSlotsHint,
+              icon: Icons.priority_high,
+              keyboardType: TextInputType.number,
             ),
             const SizedBox(height: 12),
             SwitchListTile(

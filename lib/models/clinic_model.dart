@@ -53,6 +53,9 @@ class ClinicModel {
   final List<ClinicServiceItem> services;
   final bool active;
 
+  /// How many urgent visits the clinic takes in one day.
+  final int urgentSlotsPerDay;
+
   const ClinicModel({
     required this.id,
     required this.name,
@@ -64,6 +67,7 @@ class ClinicModel {
     this.logo = '',
     this.services = const [],
     this.active = true,
+    this.urgentSlotsPerDay = 2,
   });
 
   factory ClinicModel.fromMap(String id, Map<String, dynamic> map) {
@@ -89,6 +93,7 @@ class ClinicModel {
       logo: map['logo'] as String? ?? '',
       services: services,
       active: map['active'] as bool? ?? true,
+      urgentSlotsPerDay: (map['urgentSlotsPerDay'] as num?)?.toInt() ?? 2,
     );
   }
 
@@ -102,6 +107,7 @@ class ClinicModel {
         'logo': logo,
         'services': services.map((service) => service.toMap()).toList(),
         'active': active,
+        'urgentSlotsPerDay': urgentSlotsPerDay,
       };
 
   /// The clinic name in the language the app is showing.
