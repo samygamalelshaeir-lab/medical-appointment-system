@@ -259,7 +259,11 @@ service cloud.firestore {
           && request.resource.data.doctorId == resource.data.doctorId
           && request.resource.data.startTime == resource.data.startTime
           && request.resource.data.endTime == resource.data.endTime
-          && request.resource.data.isOnline == resource.data.isOnline
+          // A slot seeded outside the app may have no isOnline field at all,
+          // so compare with a default instead of reading a missing key (a
+          // missing key makes the rule error and the booking fails whole).
+          && request.resource.data.get('isOnline', false)
+             == resource.data.get('isOnline', false)
         )
         ||
         (
