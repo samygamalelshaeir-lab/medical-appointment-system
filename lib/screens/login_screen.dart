@@ -90,17 +90,7 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Samy's mark, served from the web folder so the login screen
-                // and the installed app show the same logo.
-                Center(
-                  child: Image.network(
-                    'icons/Icon-192.png',
-                    width: 72,
-                    height: 72,
-                    errorBuilder: (context, error, stack) =>
-                        const Icon(Icons.local_hospital, size: 72),
-                  ),
-                ),
+                const Icon(Icons.local_hospital, size: 72),
                 const SizedBox(height: 16),
                 Text(
                   l.welcomeBack,
