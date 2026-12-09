@@ -29,6 +29,13 @@ class AppointmentModel {
   /// are treated as accepted.
   final String approval;
   final String status;
+
+  /// `booking` when the patient booked a slot, `waiting_list` when the app
+  /// offered them a slot freed from the doctor's waiting list.
+  final String source;
+
+  /// Set by the doctor when the patient did not turn up.
+  final bool noShow;
   final DateTime? createdAt;
 
   const AppointmentModel({
@@ -49,6 +56,8 @@ class AppointmentModel {
     this.feeReceived = false,
     this.approval = 'pending',
     this.status = 'upcoming',
+    this.source = 'booking',
+    this.noShow = false,
     this.createdAt,
   });
 
@@ -86,6 +95,8 @@ class AppointmentModel {
       feeReceived: map['feeReceived'] as bool? ?? false,
       approval: map['approval'] as String? ?? '',
       status: map['status'] as String? ?? 'upcoming',
+      source: map['source'] as String? ?? 'booking',
+      noShow: map['noShow'] as bool? ?? false,
       createdAt: _toDateTime(map['createdAt']),
     );
   }
@@ -108,6 +119,8 @@ class AppointmentModel {
       'feeReceived': feeReceived,
       'approval': approval,
       'status': status,
+      'source': source,
+      'noShow': noShow,
       'createdAt': createdAt == null
           ? FieldValue.serverTimestamp()
           : Timestamp.fromDate(createdAt!),

@@ -31,6 +31,7 @@ enum AppErrorKind {
   slotInPast,
   slotOverlaps,
   cancelFirst,
+  alreadyWaiting,
   generic,
 }
 
@@ -107,6 +108,8 @@ String _message(AppErrorKind kind, AppLocalizations l) {
       return l.errSlotOverlaps;
     case AppErrorKind.cancelFirst:
       return l.errCancelFirst;
+    case AppErrorKind.alreadyWaiting:
+      return l.errAlreadyWaiting;
     case AppErrorKind.generic:
       return l.errGeneric;
   }

@@ -10,7 +10,9 @@ import '../utils/error_messages.dart';
 import '../widgets/appointment_actions.dart';
 import '../widgets/language_toggle.dart';
 import '../widgets/mode_chip.dart';
+import '../utils/constants.dart';
 import '../widgets/state_widgets.dart';
+import '../widgets/waiting_list.dart';
 import '../widgets/status_chip.dart';
 
 class DoctorDashboardScreen extends StatelessWidget {
@@ -104,33 +106,37 @@ class DoctorDashboardScreen extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(l.dashboardSubtitle),
                   const SizedBox(height: 20),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Expanded(
-                        child: _StatCard(
-                          icon: Icons.event_available,
-                          label: l.availableSlotsStat,
-                          value: '$availableCount',
+                  DoctorWaitingListSection(doctorId: user.uid),
+                  const SizedBox(height: 20),
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(
+                          child: _StatCard(
+                            icon: Icons.event_available,
+                            label: l.availableSlotsStat,
+                            value: '$availableCount',
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _StatCard(
-                          icon: Icons.pending_actions_outlined,
-                          label: l.pendingRequestsStat,
-                          value: '$pendingCount',
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _StatCard(
+                            icon: Icons.pending_actions_outlined,
+                            label: l.pendingRequestsStat,
+                            value: '$pendingCount',
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _StatCard(
-                          icon: Icons.people_outline,
-                          label: l.upcomingPatientsStat,
-                          value: '$upcomingCount',
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _StatCard(
+                            icon: Icons.people_outline,
+                            label: l.upcomingPatientsStat,
+                            value: '$upcomingCount',
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 28),
                   Text(
@@ -248,6 +254,18 @@ class DoctorDashboardScreen extends StatelessWidget {
                                   isOnline: appointment.isOnline,
                                   compact: true,
                                 ),
+                                if (appointment.source ==
+                                    AppConstants
+                                        .appointmentSourceWaitingList) ...[
+                                  const SizedBox(height: 8),
+                                  Chip(
+                                    avatar: const Icon(
+                                      Icons.hourglass_bottom,
+                                      size: 16,
+                                    ),
+                                    label: Text(l.fromWaitingList),
+                                  ),
+                                ],
                                 if (appointment.reason.isNotEmpty) ...[
                                   const SizedBox(height: 8),
                                   Text(
@@ -259,6 +277,12 @@ class DoctorDashboardScreen extends StatelessWidget {
                                   spacing: 8,
                                   runSpacing: 8,
                                   children: [
+                                    if (appointment.status == 'upcoming')
+                                      OutlinedButton(
+                                        onPressed: () =>
+                                            _markNoShow(context, appointment),
+                                        child: Text(l.markNoShow),
+                                      ),
                                     if (appointment.needsDoctorDecision)
                                       ApprovalActions(
                                         appointment: appointment,
@@ -500,6 +524,46 @@ class _AddSlotSheetState extends State<_AddSlotSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Records that the patient never turned up, frees the slot and lets the
+/// waiting list have it.
+Future<void> _markNoShow(
+  BuildContext context,
+  AppointmentModel appointment,
+) async {
+  final l = AppLocalizations.of(context);
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(l.noShowQ),
+      content: Text(l.noShowBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: Text(l.cancel),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(context, true),
+          child: Text(l.markNoShow),
+        ),
+      ],
+    ),
+  );
+  if (confirmed != true || !context.mounted) return;
+
+  try {
+    await FirestoreService().markNoShow(appointment);
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l.noShowDone)),
+    );
+  } catch (e) {
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(friendlyError(e, l))),
     );
   }
 }

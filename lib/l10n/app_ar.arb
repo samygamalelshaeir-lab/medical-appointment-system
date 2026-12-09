@@ -267,5 +267,38 @@
   "clinicLabel": "العيادة",
   "noClinicAssigned": "بدون عيادة",
   "doctorAttached": "تم ربط الطبيب بـ {clinic}",
-  "doctorDetached": "تم فصل الطبيب عن العيادة."
+  "doctorDetached": "تم فصل الطبيب عن العيادة.",
+  "waitingList": "قائمة الانتظار",
+  "joinWaitingList": "انضم لقائمة الانتظار",
+  "joinedWaitingList": "تم إضافتك لقائمة الانتظار. هنبلغك أول ما يتفضى موعد.",
+  "leaveWaitingList": "مغادرة القائمة",
+  "leftWaitingList": "تم مغادرتك قائمة الانتظار.",
+  "waitingPosition": "رقمك {position} في القائمة",
+  "waitingForDoctor": "في انتظار {doctor}",
+  "slotOfferTitle": "ظهر موعد فاضي",
+  "slotOfferBody": "{doctor} عنده موعد فاضي {time}.",
+  "takeSlot": "خده",
+  "declineOffer": "لا شكراً",
+  "slotTaken": "تم الحجز. الموعد ليك.",
+  "offerDeclined": "تم رفض العرض.",
+  "doctorWaitingList": "قائمة الانتظار",
+  "noOneWaiting": "لا أحد في قائمة الانتظار حالياً.",
+  "fromWaitingList": "من قائمة الانتظار",
+  "markNoShow": "لم يحضر",
+  "noShowQ": "تسجيل عدم حضور المريض؟",
+  "noShowBody": "سيتم تحرير الموعد وعرضه على أول مريض في قائمة الانتظار.",
+  "noShowDone": "تم تسجيل عدم الحضور. الموعد اتعرض على قائمة الانتظار.",
+  "errAlreadyWaiting": "أنت بالفعل في قائمة انتظار هذا الطبيب.",
+  "updatesTitle": "التحديثات",
+  "noUpdates": "لا توجد تحديثات بعد.",
+  "joinWaitingListHint": "مفيش مواعيد فاضية؟ انضم للقائمة وهنعرض عليك أول موعد يتفضى.",
+  "waitingOffered": "اتعرض عليه موعد فاضي",
+  "couldNotLoadWaitingList": "تعذر تحميل قائمة الانتظار: {error}",
+  "@couldNotLoadWaitingList": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

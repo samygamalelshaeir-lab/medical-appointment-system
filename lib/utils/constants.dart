@@ -3,6 +3,8 @@ class AppConstants {
   static const String doctorsCollection = 'doctors';
   static const String slotsCollection = 'availability_slots';
   static const String appointmentsCollection = 'appointments';
+  static const String waitingListCollection = 'waiting_list';
+  static const String notificationsCollection = 'notifications';
   static const String clinicsCollection = 'clinics';
 
   /// The account that may verify doctors. The security rules allow the
@@ -21,6 +23,23 @@ class AppConstants {
 
   // Stored on the appointment while the checkout is a demo: no money moves.
   static const String paymentStatusDemo = 'demo';
+
+  // Where an appointment came from: the patient booked a slot, or took a
+  // slot the app offered them from the doctor's waiting list.
+  static const String appointmentSourceBooking = 'booking';
+  static const String appointmentSourceWaitingList = 'waiting_list';
+
+  // A waiting list entry: in line, offered a freed slot, or closed.
+  static const String waitingStatusWaiting = 'waiting';
+  static const String waitingStatusOffered = 'offered';
+  static const String waitingStatusBooked = 'booked';
+  static const String waitingStatusDeclined = 'declined';
+  static const String waitingStatusCancelled = 'cancelled';
+
+  // The kinds of message a patient can receive.
+  static const String notificationSlotOffer = 'slot_offer';
+  static const String notificationTurnTime = 'turn_time';
+  static const String notificationWaitingJoined = 'waiting_joined';
 
   // The doctor's decision on a booking.
   static const String approvalPending = 'pending';

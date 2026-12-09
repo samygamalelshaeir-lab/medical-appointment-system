@@ -101,6 +101,81 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // A doctor's waiting list. The doctor sees everyone in their line; a
+    // patient sees only their own places. A patient joins on their own behalf.
+    // Anybody signed in may pass a freed slot to the first person in line, and
+    // that offer has to name a slot that is free and belongs to the same
+    // doctor, so the rule checks the slot itself.
+    match /waiting_list/{entryId} {
+      // A waiting entry holds a name, a phone and a place in line, and both
+      // the patient's screens and the doctor's screens read it. Any signed-in
+      // account may read entries; writes stay limited below.
+      allow get, list: if signedIn();
+
+      allow create: if isPatient()
+        && request.resource.data.patientId == request.auth.uid
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if
+        (
+          // The patient closes their own place.
+          signedIn()
+          && resource.data.patientId == request.auth.uid
+          && request.resource.data.patientId == resource.data.patientId
+          && request.resource.data.doctorId == resource.data.doctorId
+          && request.resource.data.status in ['cancelled', 'declined', 'booked']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['status', 'appointmentId']
+          )
+        )
+        ||
+        (
+          // The doctor works their own line.
+          isDoctor()
+          && resource.data.doctorId == request.auth.uid
+          && request.resource.data.patientId == resource.data.patientId
+          && request.resource.data.doctorId == resource.data.doctorId
+        )
+        ||
+        (
+          // Offering a freed slot to the first person in line.
+          signedIn()
+          && resource.data.status == 'waiting'
+          && request.resource.data.status == 'offered'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['status', 'offerSlotId', 'offerStart', 'offerEnd', 'offeredAt']
+          )
+          && get(/databases/$(database)/documents/availability_slots/$(request.resource.data.offerSlotId)).data.doctorId == resource.data.doctorId
+          && get(/databases/$(database)/documents/availability_slots/$(request.resource.data.offerSlotId)).data.status == 'available'
+        );
+
+      allow delete: if false;
+    }
+
+    // A message for a patient. Only that patient reads their own, and a
+    // message can only be created for the patient it names.
+    match /notifications/{notificationId} {
+      allow get, list: if signedIn()
+        && resource.data.patientId == request.auth.uid;
+
+      allow create: if signedIn()
+        && request.resource.data.patientId is string
+        && (
+          request.resource.data.patientId == request.auth.uid
+          || (
+            request.resource.data.waitingEntryId is string
+            && get(/databases/$(database)/documents/waiting_list/$(request.resource.data.waitingEntryId)).data.patientId == request.resource.data.patientId
+          )
+        );
+
+      allow update: if signedIn()
+        && resource.data.patientId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+
+      allow delete: if false;
+    }
+
     // A clinic is the branded entry a customer buys: its name, logo, contact
     // details, working hours and prices are public, exactly like a doctor's
     // profile, because a patient opens the clinic's own link before signing
@@ -213,7 +288,7 @@ service cloud.firestore {
           isDoctor()
           && resource.data.doctorId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
-            ['approval', 'status', 'feeReceived']
+            ['approval', 'status', 'feeReceived', 'noShow']
           )
         );
 

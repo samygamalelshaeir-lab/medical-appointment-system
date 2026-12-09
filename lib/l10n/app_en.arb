@@ -375,5 +375,38 @@
   "clinicLabel": "Clinic",
   "noClinicAssigned": "No clinic",
   "doctorAttached": "Doctor attached to {clinic}",
-  "doctorDetached": "Doctor detached from the clinic."
+  "doctorDetached": "Doctor detached from the clinic.",
+  "waitingList": "Waiting list",
+  "joinWaitingList": "Join the waiting list",
+  "joinedWaitingList": "You are on the waiting list. We will tell you the moment a slot frees up.",
+  "leaveWaitingList": "Leave the list",
+  "leftWaitingList": "You left the waiting list.",
+  "waitingPosition": "Number {position} in line",
+  "waitingForDoctor": "Waiting for {doctor}",
+  "slotOfferTitle": "A slot opened up",
+  "slotOfferBody": "{doctor} has a free slot on {time}.",
+  "takeSlot": "Take it",
+  "declineOffer": "No thanks",
+  "slotTaken": "Booked. The slot is yours.",
+  "offerDeclined": "Offer declined.",
+  "doctorWaitingList": "Waiting list",
+  "noOneWaiting": "Nobody is waiting right now.",
+  "fromWaitingList": "From the waiting list",
+  "markNoShow": "Did not show",
+  "noShowQ": "Mark this patient as a no-show?",
+  "noShowBody": "The slot is freed and offered to the first patient on the waiting list.",
+  "noShowDone": "Marked as a no-show. The slot went to the waiting list.",
+  "errAlreadyWaiting": "You are already on this doctor's waiting list.",
+  "updatesTitle": "Updates",
+  "noUpdates": "No updates yet.",
+  "joinWaitingListHint": "No slots open right now? Join the list and we will offer you the next one that frees up.",
+  "waitingOffered": "Offered a freed slot",
+  "couldNotLoadWaitingList": "Could not load the waiting list: {error}",
+  "@couldNotLoadWaitingList": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  }
 }

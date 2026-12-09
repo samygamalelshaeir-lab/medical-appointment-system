@@ -11,6 +11,7 @@ import '../utils/specialty_labels.dart';
 import '../widgets/language_toggle.dart';
 import '../widgets/mode_chip.dart';
 import '../widgets/state_widgets.dart';
+import '../widgets/waiting_list.dart';
 import 'booking_screen.dart';
 
 class DoctorDetailsScreen extends StatelessWidget {
@@ -46,6 +47,10 @@ class DoctorDetailsScreen extends StatelessWidget {
           return ListView(
             padding: const EdgeInsets.all(20),
             children: [
+              if (user.isPatient) ...[
+                JoinWaitingListCard(user: user, doctor: doctor),
+                const SizedBox(height: 16),
+              ],
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(20),

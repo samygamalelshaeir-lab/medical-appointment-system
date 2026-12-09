@@ -3,8 +3,10 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import '../models/appointment_model.dart';
 import '../models/clinic_model.dart';
 import '../models/doctor_model.dart';
+import '../models/patient_notification_model.dart';
 import '../models/time_slot_model.dart';
 import '../models/user_model.dart';
+import '../models/waiting_entry_model.dart';
 import '../utils/constants.dart';
 import '../utils/error_messages.dart';
 import '../utils/meeting_link.dart';
@@ -104,6 +106,211 @@ class FirestoreService {
       'phone': doctor.phone,
       'email': doctor.email,
     });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Waiting list
+  // ---------------------------------------------------------------------------
+
+  CollectionReference<Map<String, dynamic>> get _waiting =>
+      _firestore.collection(AppConstants.waitingListCollection);
+
+  CollectionReference<Map<String, dynamic>> get _notifications =>
+      _firestore.collection(AppConstants.notificationsCollection);
+
+  /// The patient's own places in doctors' waiting lists, newest first.
+  Stream<List<WaitingEntryModel>> myWaitingEntries(String patientId) {
+    return _waiting
+        .where('patientId', isEqualTo: patientId)
+        .orderBy('createdAt', descending: true)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => WaitingEntryModel.fromMap(doc.id, doc.data()))
+            .toList());
+  }
+
+  /// The doctor's line: everyone still waiting or holding an offer, in the
+  /// order they joined.
+  Stream<List<WaitingEntryModel>> doctorWaitingEntries(String doctorId) {
+    return _waiting
+        .where('doctorId', isEqualTo: doctorId)
+        .orderBy('createdAt')
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => WaitingEntryModel.fromMap(doc.id, doc.data()))
+            .where((entry) => entry.isActive)
+            .toList());
+  }
+
+  /// Puts the patient at the end of the doctor's waiting list.
+  Future<String> joinWaitingList({
+    required UserModel patient,
+    required DoctorModel doctor,
+  }) async {
+    final existing = await _waiting
+        .where('patientId', isEqualTo: patient.uid)
+        .where('doctorId', isEqualTo: doctor.uid)
+        .get();
+    final alreadyIn = existing.docs.any((doc) {
+      final status = doc.data()['status'] as String? ?? '';
+      return status == AppConstants.waitingStatusWaiting ||
+          status == AppConstants.waitingStatusOffered;
+    });
+    if (alreadyIn) throw const AppError(AppErrorKind.alreadyWaiting);
+
+    final entry = WaitingEntryModel(
+      id: '',
+      clinicId: doctor.clinicId,
+      doctorId: doctor.uid,
+      doctorName: doctor.name,
+      specialty: doctor.specialty,
+      patientId: patient.uid,
+      patientName: patient.name,
+      patientPhone: patient.phone,
+    );
+    final ref = await _waiting.add(entry.toMap());
+    return ref.id;
+  }
+
+  Future<void> leaveWaitingList(WaitingEntryModel entry) async {
+    await _waiting
+        .doc(entry.id)
+        .update({'status': AppConstants.waitingStatusCancelled});
+  }
+
+  /// Offers a just-freed [slot] to the first patient waiting for [doctorId].
+  ///
+  /// The slot stays free while the offer is open, so a patient who books it
+  /// first still wins: the booking itself is the transaction that decides.
+  /// Does nothing when nobody is waiting.
+  Future<void> offerFreedSlot({
+    required String doctorId,
+    required TimeSlotModel slot,
+  }) async {
+    final snapshot = await _waiting
+        .where('doctorId', isEqualTo: doctorId)
+        .where('status', isEqualTo: AppConstants.waitingStatusWaiting)
+        .orderBy('createdAt')
+        .limit(1)
+        .get();
+    if (snapshot.docs.isEmpty) return;
+
+    final doc = snapshot.docs.first;
+    final entry = WaitingEntryModel.fromMap(doc.id, doc.data());
+    await _waiting.doc(entry.id).update({
+      'status': AppConstants.waitingStatusOffered,
+      'offerSlotId': slot.id,
+      'offerStart': Timestamp.fromDate(slot.startTime),
+      'offerEnd': Timestamp.fromDate(slot.endTime),
+      'offeredAt': FieldValue.serverTimestamp(),
+    });
+    await _notifications.add(
+      PatientNotificationModel(
+        id: '',
+        patientId: entry.patientId,
+        kind: AppConstants.notificationSlotOffer,
+        doctorId: entry.doctorId,
+        doctorName: entry.doctorName,
+        slotId: slot.id,
+        waitingEntryId: entry.id,
+        startAt: slot.startTime,
+      ).toMap(),
+    );
+  }
+
+  /// Books the offered slot for the waiting patient and closes the entry.
+  Future<String> acceptWaitingOffer({
+    required UserModel patient,
+    required DoctorModel doctor,
+    required TimeSlotModel slot,
+    required WaitingEntryModel entry,
+  }) async {
+    final appointmentId = await bookAppointment(
+      patient: patient,
+      doctor: doctor,
+      slot: slot,
+      reason: '',
+      paymentMethod: AppConstants.paymentCashAtClinic,
+      source: AppConstants.appointmentSourceWaitingList,
+    );
+    await _waiting.doc(entry.id).update({
+      'status': AppConstants.waitingStatusBooked,
+      'appointmentId': appointmentId,
+    });
+    return appointmentId;
+  }
+
+  /// Takes the offer held by [entry]: books the slot the offer names.
+  Future<String> acceptWaitingOfferById({
+    required UserModel patient,
+    required WaitingEntryModel entry,
+  }) async {
+    if (entry.offerSlotId.isEmpty) {
+      throw const AppError(AppErrorKind.slotMissing);
+    }
+    final doctorDoc = await _firestore
+        .collection(AppConstants.doctorsCollection)
+        .doc(entry.doctorId)
+        .get();
+    if (!doctorDoc.exists) throw const AppError(AppErrorKind.notFound);
+    final slotDoc = await _slots.doc(entry.offerSlotId).get();
+    if (!slotDoc.exists) throw const AppError(AppErrorKind.slotMissing);
+
+    return acceptWaitingOffer(
+      patient: patient,
+      doctor: DoctorModel.fromMap(doctorDoc.id, doctorDoc.data()!),
+      slot: TimeSlotModel.fromMap(slotDoc.id, slotDoc.data()!),
+      entry: entry,
+    );
+  }
+
+  /// Passes on an offer, and the slot moves to the next patient in line.
+  Future<void> declineWaitingOffer(WaitingEntryModel entry) async {
+    await _waiting
+        .doc(entry.id)
+        .update({'status': AppConstants.waitingStatusDeclined});
+    if (entry.offerSlotId.isEmpty) return;
+    final slotDoc = await _slots.doc(entry.offerSlotId).get();
+    if (!slotDoc.exists) return;
+    final slot = TimeSlotModel.fromMap(slotDoc.id, slotDoc.data()!);
+    if (slot.isAvailable && !slot.isPast) {
+      await offerFreedSlot(doctorId: entry.doctorId, slot: slot);
+    }
+  }
+
+  /// The messages the patient has received, newest first.
+  Stream<List<PatientNotificationModel>> patientNotifications(
+    String patientId,
+  ) {
+    return _notifications
+        .where('patientId', isEqualTo: patientId)
+        .orderBy('createdAt', descending: true)
+        .limit(20)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => PatientNotificationModel.fromMap(doc.id, doc.data()))
+            .toList());
+  }
+
+  Future<void> markNotificationRead(String notificationId) async {
+    await _notifications.doc(notificationId).update({'read': true});
+  }
+
+  /// Offers a freed slot to the waiting list, without letting a failure there
+  /// undo the cancellation that freed it.
+  Future<void> _offerIfFree({
+    required String doctorId,
+    required String slotId,
+  }) async {
+    try {
+      final slotDoc = await _slots.doc(slotId).get();
+      if (!slotDoc.exists) return;
+      final slot = TimeSlotModel.fromMap(slotDoc.id, slotDoc.data()!);
+      if (!slot.isAvailable || slot.isPast) return;
+      await offerFreedSlot(doctorId: doctorId, slot: slot);
+    } catch (_) {
+      // The cancellation already stands; the slot simply stays open.
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -280,6 +487,7 @@ class FirestoreService {
     required TimeSlotModel slot,
     required String reason,
     required String paymentMethod,
+    String source = AppConstants.appointmentSourceBooking,
   }) async {
     final slotRef = _slots.doc(slot.id);
     final appointmentRef = _appointments.doc();
@@ -313,6 +521,7 @@ class FirestoreService {
         isOnline: currentSlot.isOnline,
         meetingUrl: currentSlot.isOnline ? newMeetingLink() : '',
         status: 'upcoming',
+        source: source,
       );
 
       transaction.set(appointmentRef, appointment.toMap());
@@ -391,6 +600,8 @@ class FirestoreService {
         }
       }
     });
+
+    await _offerIfFree(doctorId: appointment.doctorId, slotId: appointment.slotId);
   }
 
   /// Marks an online consultation fee as received from the patient.
@@ -437,6 +648,39 @@ class FirestoreService {
         }
       }
     });
+
+    await _offerIfFree(doctorId: appointment.doctorId, slotId: appointment.slotId);
+  }
+
+  /// Records that the patient did not turn up, frees the slot and offers it to
+  /// the waiting list.
+  Future<void> markNoShow(AppointmentModel appointment) async {
+    final appointmentRef = _appointments.doc(appointment.id);
+    final slotRef = _slots.doc(appointment.slotId);
+
+    await _firestore.runTransaction((transaction) async {
+      final appointmentSnapshot = await transaction.get(appointmentRef);
+      if (!appointmentSnapshot.exists) return;
+      final slotSnapshot = await transaction.get(slotRef);
+
+      transaction.update(appointmentRef, {
+        'status': 'cancelled',
+        'noShow': true,
+      });
+
+      if (slotSnapshot.exists) {
+        final slot = TimeSlotModel.fromMap(slotSnapshot.id, slotSnapshot.data()!);
+        if (slot.appointmentId == appointment.id) {
+          transaction.update(slotRef, {
+            'status': 'available',
+            'bookedBy': null,
+            'appointmentId': null,
+          });
+        }
+      }
+    });
+
+    await _offerIfFree(doctorId: appointment.doctorId, slotId: appointment.slotId);
   }
 
   /// Permanently removes a cancelled appointment record (the Delete in CRUD).

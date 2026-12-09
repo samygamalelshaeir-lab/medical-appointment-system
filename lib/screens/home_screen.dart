@@ -12,6 +12,7 @@ import '../widgets/clinic_brand.dart';
 import '../widgets/doctor_card.dart';
 import '../widgets/language_toggle.dart';
 import '../widgets/state_widgets.dart';
+import '../widgets/waiting_list.dart';
 import 'doctor_details_screen.dart';
 import 'doctors_list_screen.dart';
 
@@ -68,6 +69,10 @@ class _HomeViewState extends State<_HomeView> {
           ),
           const SizedBox(height: 6),
           Text(l.homeSubtitle),
+          if (user.isPatient) ...[
+            const SizedBox(height: 20),
+            WaitingListSummary(user: user),
+          ],
           if (clinic != null) ...[
             const SizedBox(height: 20),
             ClinicHeaderCard(clinic: clinic),
