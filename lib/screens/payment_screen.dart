@@ -7,6 +7,7 @@ import '../models/time_slot_model.dart';
 import '../models/user_model.dart';
 import '../services/firestore_service.dart';
 import '../utils/constants.dart';
+import '../utils/payment_labels.dart';
 import '../utils/error_messages.dart';
 import '../utils/specialty_labels.dart';
 import '../widgets/mode_chip.dart';
@@ -75,7 +76,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
               Text(
                 l.bookedBody(
                   widget.doctor.name,
-                  AppConstants.paymentMethodLabel(_method),
+                  paymentMethodLabelOf(l, _method),
                 ),
               ),
               const SizedBox(height: 12),
