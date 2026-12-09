@@ -90,7 +90,17 @@ class _LoginScreenState extends State<LoginScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Icon(Icons.local_hospital, size: 72),
+                Center(
+                  child: Image.asset(
+                    'assets/branding/login_mark.png',
+                    width: 56,
+                    height: 56,
+                    // If the bundled mark ever fails to load, the old cross
+                    // stands in so the sign-in page is never left without one.
+                    errorBuilder: (context, error, stackTrace) =>
+                        const Icon(Icons.local_hospital, size: 72),
+                  ),
+                ),
                 const SizedBox(height: 16),
                 Text(
                   l.welcomeBack,
