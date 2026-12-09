@@ -13,7 +13,9 @@ import '../widgets/appointment_actions.dart';
 import '../widgets/language_toggle.dart';
 import '../widgets/mode_chip.dart';
 import '../widgets/state_widgets.dart';
+import '../widgets/patient_updates.dart';
 import '../widgets/status_chip.dart';
+import '../widgets/turn_badge.dart';
 
 class MyAppointmentsScreen extends StatefulWidget {
   final UserModel user;
@@ -255,6 +257,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
       ),
       body: Column(
         children: [
+          if (!isDoctor) PatientUpdates(patientId: widget.user.uid),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsetsDirectional.fromSTEB(20, 16, 20, 8),
@@ -360,6 +363,15 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                               isOnline: appointment.isOnline,
                               compact: true,
                             ),
+                            if (!isDoctor &&
+                                appointment.isUpcoming) ...[
+                              const SizedBox(height: 10),
+                              TurnBadge(
+                                doctorId: appointment.doctorId,
+                                dateTime: appointment.dateTime,
+                                position: appointment.position,
+                              ),
+                            ],
                             if (appointment.reason.isNotEmpty) ...[
                               const SizedBox(height: 8),
                               Text(l.reasonPrefix(appointment.reason)),

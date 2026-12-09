@@ -408,5 +408,88 @@
         "type": "String"
       }
     }
+  },
+  "yourTurn": "Your turn: {day} at {time}",
+  "yourPlace": "You are number {position} today",
+  "aheadOfYou": "{count} ahead of you",
+  "youAreNext": "You are next",
+  "delayOnTimeToday": "On time today",
+  "delayRunningLate": "Running {minutes} minutes late today",
+  "imLate30": "I am 30 minutes late",
+  "delayRecorded": "Delay recorded. {count} patients were told their new turn time.",
+  "delayNobodyToTell": "Delay recorded. Nobody else is waiting today.",
+  "turnTimeUpdated": "Your turn with {doctor} is now {day} at {time}. You are number {position}.",
+  "turnPositionShort": "Turn {position}",
+  "@yourTurn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@yourPlace": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "@aheadOfYou": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@delayRunningLate": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "@delayRecorded": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@turnTimeUpdated": {
+    "placeholders": {
+      "doctor": {
+        "type": "String"
+      },
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      },
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "@turnPositionShort": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "bookedWhen": "Your appointment is {day} at {time}. That is your turn unless the doctor records a delay.",
+  "@bookedWhen": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
   }
 }

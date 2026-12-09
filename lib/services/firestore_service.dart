@@ -10,6 +10,7 @@ import '../models/waiting_entry_model.dart';
 import '../utils/constants.dart';
 import '../utils/error_messages.dart';
 import '../utils/meeting_link.dart';
+import '../utils/turn_queue.dart';
 
 class FirestoreService {
   final FirebaseFirestore _firestore;
@@ -304,6 +305,147 @@ class FirestoreService {
 
   Future<void> markNotificationRead(String notificationId) async {
     await _notifications.doc(notificationId).update({'read': true});
+  }
+
+  // ---------------------------------------------------------------------------
+  // Turn times
+  // ---------------------------------------------------------------------------
+
+  /// The doctor's profile, read once. A patient's turn time needs the delay the
+  /// doctor recorded for the day.
+  Future<DoctorModel?> doctorOnce(String doctorId) async {
+    final doc = await _doctors.doc(doctorId).get();
+    if (!doc.exists) return null;
+    return DoctorModel.fromMap(doc.id, doc.data()!);
+  }
+
+  /// Every slot of [doctorId] on [day], booked or free, in time order.
+  Future<List<TimeSlotModel>> slotsForDoctorDay(
+    String doctorId,
+    DateTime day,
+  ) async {
+    final start = dayOf(day);
+    final end = start.add(const Duration(days: 1));
+    final snapshot = await _slots
+        .where('doctorId', isEqualTo: doctorId)
+        .where('startTime', isGreaterThanOrEqualTo: Timestamp.fromDate(start))
+        .where('startTime', isLessThan: Timestamp.fromDate(end))
+        .orderBy('startTime')
+        .get();
+    return snapshot.docs
+        .map((doc) => TimeSlotModel.fromMap(doc.id, doc.data()))
+        .toList();
+  }
+
+  /// Numbers the doctor's patients for [day] so each one can see their place.
+  ///
+  /// The doctor's app is the only side that can see the whole queue: a booked
+  /// slot is private to its own patient, so the patient's phone cannot count
+  /// the line for itself. Runs on the dashboard and on every change.
+  Future<int> syncQueuePositions({
+    required String doctorId,
+    required DateTime day,
+  }) async {
+    final start = dayOf(day);
+    final end = start.add(const Duration(days: 1));
+    final snapshot = await _appointments
+        .where('doctorId', isEqualTo: doctorId)
+        .where('dateTime', isGreaterThanOrEqualTo: Timestamp.fromDate(start))
+        .where('dateTime', isLessThan: Timestamp.fromDate(end))
+        .orderBy('dateTime', descending: true)
+        .get();
+    final active = snapshot.docs
+        .map((doc) => AppointmentModel.fromMap(doc.id, doc.data()))
+        .where((appointment) =>
+            appointment.status == 'upcoming' && !appointment.isRejected)
+        .toList()
+      ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
+
+    for (var i = 0; i < active.length; i++) {
+      final appointment = active[i];
+      if (appointment.position == i + 1) continue;
+      await _appointments.doc(appointment.id).update({'position': i + 1});
+    }
+    return active.length;
+  }
+
+  /// Records that the doctor is [minutes] late today and tells every patient
+  /// still to be seen their new turn time. Returns how many patients were told.
+  ///
+  /// The delay is kept per day on the doctor's profile, so every screen can
+  /// work out the same turn times, and a delay recorded yesterday does not
+  /// move today's queue.
+  Future<int> recordDelay({
+    required DoctorModel doctor,
+    required int minutes,
+  }) async {
+    final now = DateTime.now();
+    final today = dayKey(now);
+    final running = doctor.delayDate == today ? doctor.delayMinutes : 0;
+    final total = running + minutes;
+    await _doctors.doc(doctor.uid).update({
+      'delayMinutes': total,
+      'delayDate': today,
+    });
+    await syncQueuePositions(doctorId: doctor.uid, day: now);
+    return notifyTurnTimes(
+      doctorId: doctor.uid,
+      day: now,
+      delayMinutes: total,
+    );
+  }
+
+  /// Writes one message per patient still to be seen on [day], carrying their
+  /// new turn time and their place in the queue.
+  ///
+  /// The document id is fixed per appointment and delay, so running this twice
+  /// for the same change leaves one message, while a further delay writes a new
+  /// one. Patients whose turn has already passed are not told again.
+  Future<int> notifyTurnTimes({
+    required String doctorId,
+    required DateTime day,
+    required int delayMinutes,
+  }) async {
+    final start = dayOf(day);
+    final end = start.add(const Duration(days: 1));
+    final snapshot = await _appointments
+        .where('doctorId', isEqualTo: doctorId)
+        .where('dateTime', isGreaterThanOrEqualTo: Timestamp.fromDate(start))
+        .where('dateTime', isLessThan: Timestamp.fromDate(end))
+        .orderBy('dateTime', descending: true)
+        .get();
+    final appointments = snapshot.docs
+        .map((doc) => AppointmentModel.fromMap(doc.id, doc.data()))
+        .where((appointment) =>
+            appointment.status == 'upcoming' && !appointment.isRejected)
+        .toList()
+      ..sort((a, b) => a.dateTime.compareTo(b.dateTime));
+    if (appointments.isEmpty) return 0;
+
+    final now = DateTime.now();
+    var told = 0;
+    var position = 0;
+
+    for (final appointment in appointments) {
+      position++;
+      final turnTime = appointment.dateTime.add(Duration(minutes: delayMinutes));
+      if (!turnTime.isAfter(now)) continue;
+
+      await _notifications.doc('${appointment.id}_turn_$delayMinutes').set(
+            PatientNotificationModel(
+              id: '',
+              patientId: appointment.patientId,
+              kind: AppConstants.notificationTurnTime,
+              doctorId: doctorId,
+              doctorName: appointment.doctorName,
+              appointmentId: appointment.id,
+              startAt: turnTime,
+              position: position,
+            ).toMap(),
+          );
+      told++;
+    }
+    return told;
   }
 
   /// Offers a freed slot to the waiting list, without letting a failure there

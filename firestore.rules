@@ -176,6 +176,11 @@ service cloud.firestore {
             request.resource.data.waitingEntryId is string
             && get(/databases/$(database)/documents/waiting_list/$(request.resource.data.waitingEntryId)).data.patientId == request.resource.data.patientId
           )
+          // The doctor tells their own patients that their turn time moved.
+          || (
+            request.resource.data.appointmentId is string
+            && get(/databases/$(database)/documents/appointments/$(request.resource.data.appointmentId)).data.doctorId == request.auth.uid
+          )
         );
 
       allow update: if signedIn()
@@ -297,7 +302,7 @@ service cloud.firestore {
           isDoctor()
           && resource.data.doctorId == request.auth.uid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
-            ['approval', 'status', 'feeReceived', 'noShow']
+            ['approval', 'status', 'feeReceived', 'noShow', 'position']
           )
         );
 

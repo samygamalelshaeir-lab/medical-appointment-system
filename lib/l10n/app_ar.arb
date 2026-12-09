@@ -300,5 +300,17 @@
         "type": "String"
       }
     }
-  }
+  },
+  "yourTurn": "دورك: {day} الساعة {time}",
+  "yourPlace": "أنت رقم {position} اليوم",
+  "aheadOfYou": "قبلك {count}",
+  "youAreNext": "أنت اللي بعده",
+  "delayOnTimeToday": "ماشي في الموعد اليوم",
+  "delayRunningLate": "متأخر {minutes} دقيقة اليوم",
+  "imLate30": "أنا متأخر 30 دقيقة",
+  "delayRecorded": "تم تسجيل التأخير. تم إبلاغ {count} مريض بوقت دوره الجديد.",
+  "delayNobodyToTell": "تم تسجيل التأخير. مفيش حد تاني مستني اليوم.",
+  "turnTimeUpdated": "دورك مع {doctor} بقى {day} الساعة {time}. أنت رقم {position}.",
+  "turnPositionShort": "الدور {position}",
+  "bookedWhen": "ميعادك {day} الساعة {time}. ده دورك إلا لو الدكتور سجل تأخير."
 }

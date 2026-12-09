@@ -61,11 +61,25 @@ class _PaymentScreenState extends State<PaymentScreen> {
         context: context,
         builder: (context) => AlertDialog(
           title: Text(l.bookedTitle),
-          content: Text(
-            l.bookedBody(
-              widget.doctor.name,
-              AppConstants.paymentMethodLabel(_method),
-            ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l.bookedBody(
+                  widget.doctor.name,
+                  AppConstants.paymentMethodLabel(_method),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                l.bookedWhen(
+                  DateFormat.yMMMEd(l.localeName).format(widget.slot.startTime),
+                  DateFormat.jm(l.localeName).format(widget.slot.startTime),
+                ),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ],
           ),
           actions: [
             TextButton(

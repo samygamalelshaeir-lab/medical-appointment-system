@@ -19,6 +19,13 @@ class DoctorModel {
   /// verified doctors are shown to patients.
   final bool isVerified;
 
+  /// Minutes the doctor is running late on [delayDate]. A delay only applies to
+  /// the day it was recorded, so the next day starts on time.
+  final int delayMinutes;
+
+  /// The day [delayMinutes] belongs to, as `yyyy-mm-dd`.
+  final String delayDate;
+
   const DoctorModel({
     required this.uid,
     required this.name,
@@ -33,6 +40,8 @@ class DoctorModel {
     this.rating = 0,
     this.isAvailable = true,
     this.isVerified = false,
+    this.delayMinutes = 0,
+    this.delayDate = '',
   });
 
   factory DoctorModel.fromMap(String uid, Map<String, dynamic> map) {
@@ -50,6 +59,8 @@ class DoctorModel {
       rating: (map['rating'] as num?)?.toDouble() ?? 0,
       isAvailable: map['isAvailable'] as bool? ?? true,
       isVerified: map['isVerified'] as bool? ?? false,
+      delayMinutes: (map['delayMinutes'] as num?)?.toInt() ?? 0,
+      delayDate: map['delayDate'] as String? ?? '',
     );
   }
 
@@ -69,6 +80,8 @@ class DoctorModel {
       'consultationFee': consultationFee,
       'rating': rating,
       'isAvailable': isAvailable,
+      'delayMinutes': delayMinutes,
+      'delayDate': delayDate,
     };
   }
 
@@ -85,6 +98,8 @@ class DoctorModel {
     double? rating,
     bool? isAvailable,
     bool? isVerified,
+    int? delayMinutes,
+    String? delayDate,
   }) {
     return DoctorModel(
       uid: uid,
@@ -100,6 +115,8 @@ class DoctorModel {
       rating: rating ?? this.rating,
       isAvailable: isAvailable ?? this.isAvailable,
       isVerified: isVerified ?? this.isVerified,
+      delayMinutes: delayMinutes ?? this.delayMinutes,
+      delayDate: delayDate ?? this.delayDate,
     );
   }
 }

@@ -3,10 +3,12 @@ import 'package:intl/intl.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import '../models/appointment_model.dart';
+import '../models/doctor_model.dart';
 import '../models/time_slot_model.dart';
 import '../models/user_model.dart';
 import '../services/firestore_service.dart';
 import '../utils/error_messages.dart';
+import '../utils/turn_queue.dart';
 import '../widgets/appointment_actions.dart';
 import '../widgets/language_toggle.dart';
 import '../widgets/mode_chip.dart';
@@ -79,7 +81,18 @@ class DoctorDashboardScreen extends StatelessWidget {
         icon: const Icon(Icons.add),
         label: Text(l.addSlot),
       ),
-      body: StreamBuilder<List<TimeSlotModel>>(
+      body: StreamBuilder<DoctorModel?>(
+        stream: service.doctorStream(user.uid),
+        builder: (context, doctorSnapshot) {
+          final doctor = doctorSnapshot.data;
+          final delayMinutes = doctor == null
+              ? 0
+              : delayForDay(
+                  delayDate: doctor.delayDate,
+                  delayMinutes: doctor.delayMinutes,
+                  day: DateTime.now(),
+                );
+          return StreamBuilder<List<TimeSlotModel>>(
         stream: service.slotsForDoctor(user.uid),
         builder: (context, slotSnapshot) {
           return StreamBuilder<List<AppointmentModel>>(
@@ -106,6 +119,10 @@ class DoctorDashboardScreen extends StatelessWidget {
                   const SizedBox(height: 6),
                   Text(l.dashboardSubtitle),
                   const SizedBox(height: 20),
+                  if (doctor != null) ...[
+                    _DelayCard(doctor: doctor),
+                    const SizedBox(height: 16),
+                  ],
                   DoctorWaitingListSection(doctorId: user.uid),
                   const SizedBox(height: 20),
                   IntrinsicHeight(
@@ -220,6 +237,15 @@ class DoctorDashboardScreen extends StatelessWidget {
                     )
                   else
                     ...upcomingAppointments.map((appointment) {
+                      final place = turnPlaceFor(
+                        daySlots: slots
+                            .where((slot) =>
+                                dayKey(slot.startTime) ==
+                                dayKey(appointment.dateTime))
+                            .toList(),
+                        slotId: appointment.slotId,
+                        delayMinutes: delayMinutes,
+                      );
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: Card(
@@ -254,6 +280,18 @@ class DoctorDashboardScreen extends StatelessWidget {
                                   isOnline: appointment.isOnline,
                                   compact: true,
                                 ),
+                                if (place != null) ...[
+                                  const SizedBox(height: 6),
+                                  Text(
+                                    '${timeFormat.format(place.turnTime)} · '
+                                    '${l.turnPositionShort(place.position)}',
+                                    style: TextStyle(
+                                      color:
+                                          Theme.of(context).colorScheme.primary,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
                                 if (appointment.source ==
                                     AppConstants
                                         .appointmentSourceWaitingList) ...[
@@ -309,6 +347,8 @@ class DoctorDashboardScreen extends StatelessWidget {
                     }),
                 ],
               );
+            },
+          );
             },
           );
         },
@@ -564,6 +604,99 @@ Future<void> _markNoShow(
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(friendlyError(e, l))),
+    );
+  }
+}
+
+/// "I am 30 minutes late" in one tap. The delay is kept on the doctor's own
+/// profile for the day, so every patient still to be seen gets a new turn time
+/// and the dashboard shows it straight away.
+class _DelayCard extends StatefulWidget {
+  final DoctorModel doctor;
+
+  const _DelayCard({required this.doctor});
+
+  @override
+  State<_DelayCard> createState() => _DelayCardState();
+}
+
+class _DelayCardState extends State<_DelayCard> {
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Opening the dashboard numbers the day's queue, so every patient can see
+    // their place without the doctor doing anything.
+    FirestoreService()
+        .syncQueuePositions(doctorId: widget.doctor.uid, day: DateTime.now())
+        .catchError((_) => 0);
+  }
+
+  Future<void> _recordDelay() async {
+    final l = AppLocalizations.of(context);
+    setState(() => _busy = true);
+    try {
+      final told = await FirestoreService()
+          .recordDelay(doctor: widget.doctor, minutes: 30);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            told == 0 ? l.delayNobodyToTell : l.delayRecorded(told),
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(friendlyError(e, l))),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final delay = delayForDay(
+      delayDate: widget.doctor.delayDate,
+      delayMinutes: widget.doctor.delayMinutes,
+      day: DateTime.now(),
+    );
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      color: delay == 0 ? null : scheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Icon(
+              delay == 0 ? Icons.check_circle_outline : Icons.watch_later_outlined,
+              color: delay == 0 ? Colors.green : scheme.onSecondaryContainer,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                delay == 0 ? l.delayOnTimeToday : l.delayRunningLate(delay),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+            FilledButton.tonal(
+              onPressed: _busy ? null : _recordDelay,
+              child: _busy
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(l.imLate30),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

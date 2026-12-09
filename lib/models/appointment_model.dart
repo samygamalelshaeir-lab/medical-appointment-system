@@ -38,6 +38,11 @@ class AppointmentModel {
   final bool noShow;
   final DateTime? createdAt;
 
+  /// The patient's place in the doctor's day, 1 for the first patient. Set by
+  /// the doctor's app, which is the side that can see the whole queue; 0 means
+  /// it has not been worked out yet.
+  final int position;
+
   const AppointmentModel({
     required this.id,
     required this.patientId,
@@ -59,6 +64,7 @@ class AppointmentModel {
     this.source = 'booking',
     this.noShow = false,
     this.createdAt,
+    this.position = 0,
   });
 
   bool get isCancelled => status == 'cancelled';
@@ -98,6 +104,7 @@ class AppointmentModel {
       source: map['source'] as String? ?? 'booking',
       noShow: map['noShow'] as bool? ?? false,
       createdAt: _toDateTime(map['createdAt']),
+      position: (map['position'] as num?)?.toInt() ?? 0,
     );
   }
 
@@ -121,6 +128,7 @@ class AppointmentModel {
       'status': status,
       'source': source,
       'noShow': noShow,
+      'position': position,
       'createdAt': createdAt == null
           ? FieldValue.serverTimestamp()
           : Timestamp.fromDate(createdAt!),
