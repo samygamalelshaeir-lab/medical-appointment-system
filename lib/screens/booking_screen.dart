@@ -144,7 +144,10 @@ class _BookingScreenState extends State<BookingScreen> {
                             const SizedBox(width: 8),
                             Text(
                               l.egp(
-                                widget.doctor.consultationFee.toStringAsFixed(0),
+                                (_urgent
+                                        ? widget.doctor.effectiveUrgentFee
+                                        : widget.doctor.consultationFee)
+                                    .toStringAsFixed(0),
                               ),
                             ),
                           ],

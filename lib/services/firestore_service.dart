@@ -785,6 +785,7 @@ class FirestoreService {
         endTime: currentSlot.endTime,
         reason: reason.trim(),
         paymentMethod: paymentMethod,
+        fee: urgent ? doctor.effectiveUrgentFee : doctor.consultationFee,
         paymentStatus: AppConstants.paymentStatusDemo,
         approval: AppConstants.approvalPending,
         isOnline: currentSlot.isOnline,

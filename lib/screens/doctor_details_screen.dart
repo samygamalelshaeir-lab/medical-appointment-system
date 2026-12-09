@@ -149,6 +149,11 @@ class DoctorDetailsScreen extends StatelessWidget {
                         label: l.consultationFee,
                         value: l.egp(doctor.consultationFee.toStringAsFixed(0)),
                       ),
+                      _InfoRow(
+                        icon: Icons.bolt_outlined,
+                        label: l.urgentConsultationFee,
+                        value: l.egp(doctor.effectiveUrgentFee.toStringAsFixed(0)),
+                      ),
                     ],
                   ),
                 ),

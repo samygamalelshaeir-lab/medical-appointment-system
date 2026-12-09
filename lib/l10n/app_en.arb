@@ -526,5 +526,15 @@
         "type": "String"
       }
     }
+  },
+  "urgentConsultationFee": "Urgent consultation fee",
+  "urgentFeeHint": "Leave it empty to charge double the normal fee.",
+  "feeAmount": "Fee: {amount}",
+  "@feeAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -182,7 +182,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final l = AppLocalizations.of(context);
     final dateFormat = DateFormat.yMMMEd(l.localeName);
     final timeFormat = DateFormat.jm(l.localeName);
-    final fee = widget.doctor.consultationFee.toStringAsFixed(0);
+    final fee = (widget.urgent
+            ? widget.doctor.effectiveUrgentFee
+            : widget.doctor.consultationFee)
+        .toStringAsFixed(0);
     final scheme = Theme.of(context).colorScheme;
     final isOnline = widget.slot.isOnline;
 
@@ -250,7 +253,13 @@ class _PaymentScreenState extends State<PaymentScreen> {
                       const Divider(height: 28),
                       Row(
                         children: [
-                          Expanded(child: Text(l.consultationFee)),
+                          Expanded(
+                            child: Text(
+                              widget.urgent
+                                  ? l.urgentConsultationFee
+                                  : l.consultationFee,
+                            ),
+                          ),
                           Text(l.egp(fee)),
                         ],
                       ),

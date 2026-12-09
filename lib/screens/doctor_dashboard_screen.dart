@@ -352,6 +352,14 @@ class DoctorDashboardScreen extends StatelessWidget {
                                     l.reasonPrefix(appointment.reason),
                                   ),
                                 ],
+                                if (appointment.fee > 0) ...[
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    l.feeAmount(
+                                      l.egp(appointment.fee.toStringAsFixed(0)),
+                                    ),
+                                  ),
+                                ],
                                 const SizedBox(height: 12),
                                 Wrap(
                                   spacing: 8,

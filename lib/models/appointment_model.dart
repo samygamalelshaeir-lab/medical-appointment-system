@@ -12,6 +12,11 @@ class AppointmentModel {
   final DateTime endTime;
   final String reason;
   final String paymentMethod;
+
+  /// The consultation fee recorded with this booking, at the rate that applied
+  /// when the patient booked. The app only records and shows it; no money moves
+  /// through it.
+  final double fee;
   final String paymentStatus;
 
   /// True when the appointment is an online video consultation.
@@ -69,6 +74,7 @@ class AppointmentModel {
     required this.endTime,
     this.reason = '',
     this.paymentMethod = '',
+    this.fee = 0,
     this.paymentStatus = '',
     this.isOnline = false,
     this.meetingUrl = '',
@@ -121,6 +127,7 @@ class AppointmentModel {
       endTime: _toDateTime(map['endTime']) ?? DateTime.now(),
       reason: map['reason'] as String? ?? '',
       paymentMethod: map['paymentMethod'] as String? ?? '',
+      fee: (map['fee'] as num?)?.toDouble() ?? 0,
       paymentStatus: map['paymentStatus'] as String? ?? '',
       isOnline: map['isOnline'] as bool? ?? false,
       meetingUrl: map['meetingUrl'] as String? ?? '',
@@ -151,6 +158,7 @@ class AppointmentModel {
       'endTime': Timestamp.fromDate(endTime),
       'reason': reason,
       'paymentMethod': paymentMethod,
+      'fee': fee,
       'paymentStatus': paymentStatus,
       'isOnline': isOnline,
       'meetingUrl': meetingUrl,

@@ -34,6 +34,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _clinicNameController = TextEditingController();
   final _clinicAddressController = TextEditingController();
   final _feeController = TextEditingController();
+  final _urgentFeeController = TextEditingController();
 
   final _firestoreService = FirestoreService();
   final _authService = AuthService();
@@ -71,6 +72,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _clinicNameController.dispose();
     _clinicAddressController.dispose();
     _feeController.dispose();
+    _urgentFeeController.dispose();
     super.dispose();
   }
 
@@ -88,6 +90,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _clinicNameController.text = doctor.clinicName;
         _clinicAddressController.text = doctor.clinicAddress;
         _feeController.text = doctor.consultationFee.toStringAsFixed(0);
+        _urgentFeeController.text = doctor.urgentConsultationFee > 0
+            ? doctor.urgentConsultationFee.toStringAsFixed(0)
+            : '';
       });
     });
   }
@@ -120,6 +125,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           clinicName: _clinicNameController.text.trim(),
           clinicAddress: _clinicAddressController.text.trim(),
           consultationFee: double.parse(_feeController.text.trim()),
+          urgentConsultationFee:
+              double.tryParse(_urgentFeeController.text.trim()) ?? 0,
           isAvailable: _isAvailable,
         );
         await _firestoreService.updateDoctorProfile(updatedDoctor);
@@ -407,6 +414,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       l.consultationFee,
                       l,
                     ),
+                  ),
+                  const SizedBox(height: 16),
+                  CustomTextField(
+                    controller: _urgentFeeController,
+                    label: l.urgentConsultationFee,
+                    icon: Icons.bolt_outlined,
+                    keyboardType: TextInputType.number,
+                    hint: l.urgentFeeHint,
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,

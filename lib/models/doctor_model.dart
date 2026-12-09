@@ -12,6 +12,10 @@ class DoctorModel {
   /// doctors. Empty when the doctor has not been attached to one yet.
   final String clinicId;
   final double consultationFee;
+
+  /// What the doctor charges for an urgent visit. Zero means the clinic has
+  /// not set one, and the urgent fee is then double the normal fee.
+  final double urgentConsultationFee;
   final double rating;
   final bool isAvailable;
 
@@ -31,6 +35,11 @@ class DoctorModel {
   final int urgentUsed;
   final String urgentDate;
 
+  /// The fee an urgent visit is shown and recorded at: the doctor's own
+  /// urgent fee when they set one, otherwise twice the normal fee.
+  double get effectiveUrgentFee =>
+      urgentConsultationFee > 0 ? urgentConsultationFee : consultationFee * 2;
+
   const DoctorModel({
     required this.uid,
     required this.name,
@@ -42,6 +51,7 @@ class DoctorModel {
     this.clinicAddress = '',
     this.clinicId = '',
     this.consultationFee = 0,
+    this.urgentConsultationFee = 0,
     this.rating = 0,
     this.isAvailable = true,
     this.isVerified = false,
@@ -63,6 +73,8 @@ class DoctorModel {
       clinicAddress: map['clinicAddress'] as String? ?? '',
       clinicId: map['clinicId'] as String? ?? '',
       consultationFee: (map['consultationFee'] as num?)?.toDouble() ?? 0,
+      urgentConsultationFee:
+          (map['urgentConsultationFee'] as num?)?.toDouble() ?? 0,
       rating: (map['rating'] as num?)?.toDouble() ?? 0,
       isAvailable: map['isAvailable'] as bool? ?? true,
       isVerified: map['isVerified'] as bool? ?? false,
@@ -87,6 +99,7 @@ class DoctorModel {
       'clinicAddress': clinicAddress,
       'clinicId': clinicId,
       'consultationFee': consultationFee,
+      'urgentConsultationFee': urgentConsultationFee,
       'rating': rating,
       'isAvailable': isAvailable,
       'delayMinutes': delayMinutes,
@@ -106,6 +119,7 @@ class DoctorModel {
     String? clinicAddress,
     String? clinicId,
     double? consultationFee,
+    double? urgentConsultationFee,
     double? rating,
     bool? isAvailable,
     bool? isVerified,
@@ -125,6 +139,8 @@ class DoctorModel {
       clinicAddress: clinicAddress ?? this.clinicAddress,
       clinicId: clinicId ?? this.clinicId,
       consultationFee: consultationFee ?? this.consultationFee,
+      urgentConsultationFee:
+          urgentConsultationFee ?? this.urgentConsultationFee,
       rating: rating ?? this.rating,
       isAvailable: isAvailable ?? this.isAvailable,
       isVerified: isVerified ?? this.isVerified,
