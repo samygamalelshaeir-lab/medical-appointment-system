@@ -10,6 +10,7 @@ import '../utils/constants.dart';
 import '../utils/error_messages.dart';
 import '../utils/specialty_labels.dart';
 import '../widgets/mode_chip.dart';
+import '../widgets/whatsapp_confirm_button.dart';
 
 /// Last step of a booking: the patient picks how they want to pay.
 ///
@@ -84,6 +85,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
                   DateFormat.jm(l.localeName).format(widget.slot.startTime),
                 ),
                 style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 12),
+              WhatsAppConfirmButton(
+                phone: widget.user.phone,
+                doctorName: widget.doctor.name,
+                when: widget.slot.startTime,
+                fee: widget.urgent
+                    ? widget.doctor.effectiveUrgentFee
+                    : widget.doctor.consultationFee,
               ),
               if (widget.urgent) ...[
                 const SizedBox(height: 8),

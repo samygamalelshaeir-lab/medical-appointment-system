@@ -333,5 +333,9 @@
   "clinicUrgentSlotsHint": "عدد الزيارات العاجلة اللي العيادة بتستقبلها في اليوم.",
   "urgentConsultationFee": "قيمة الكشف العاجل",
   "urgentFeeHint": "سيبه فاضي وتبقى ضعف قيمة الكشف العادي.",
-  "feeAmount": "قيمة الكشف: {amount}"
+  "feeAmount": "قيمة الكشف: {amount}",
+  "sendWhatsAppConfirmation": "أرسل تأكيد واتساب",
+  "@sendWhatsAppConfirmation": {
+    "description": "Button that opens WhatsApp with the booking confirmation already written"
+  }
 }

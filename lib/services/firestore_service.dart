@@ -777,6 +777,7 @@ class FirestoreService {
         id: appointmentRef.id,
         patientId: patient.uid,
         patientName: patient.name,
+        patientPhone: patient.phone,
         doctorId: doctor.uid,
         doctorName: doctor.name,
         specialty: doctor.specialty,

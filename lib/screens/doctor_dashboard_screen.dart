@@ -16,6 +16,7 @@ import '../utils/constants.dart';
 import '../widgets/state_widgets.dart';
 import '../widgets/waiting_list.dart';
 import '../widgets/status_chip.dart';
+import '../widgets/whatsapp_confirm_button.dart';
 
 class DoctorDashboardScreen extends StatelessWidget {
   final UserModel user;
@@ -386,6 +387,15 @@ class DoctorDashboardScreen extends StatelessWidget {
                                         appointment.meetingUrl.isNotEmpty)
                                       JoinCallButton(
                                         url: appointment.meetingUrl,
+                                      ),
+                                    if (!appointment.isCancelled)
+                                      WhatsAppConfirmButton(
+                                        phone: appointment.patientPhone,
+                                        doctorName: appointment.doctorName,
+                                        when: appointment.dateTime,
+                                        position: place?.position ??
+                                            appointment.position,
+                                        fee: appointment.fee,
                                       ),
                                   ],
                                 ),

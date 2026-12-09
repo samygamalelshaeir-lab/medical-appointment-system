@@ -4,6 +4,12 @@ class AppointmentModel {
   final String id;
   final String patientId;
   final String patientName;
+
+  /// The patient's phone number as they entered it on their profile, copied
+  /// onto the appointment so the doctor's side can send the WhatsApp
+  /// confirmation. A doctor cannot read the patient's private profile, so the
+  /// number has to travel with the appointment.
+  final String patientPhone;
   final String doctorId;
   final String doctorName;
   final String specialty;
@@ -66,6 +72,7 @@ class AppointmentModel {
     required this.id,
     required this.patientId,
     required this.patientName,
+    this.patientPhone = '',
     required this.doctorId,
     required this.doctorName,
     required this.specialty,
@@ -119,6 +126,7 @@ class AppointmentModel {
       id: id,
       patientId: map['patientId'] as String? ?? '',
       patientName: map['patientName'] as String? ?? '',
+      patientPhone: map['patientPhone'] as String? ?? '',
       doctorId: map['doctorId'] as String? ?? '',
       doctorName: map['doctorName'] as String? ?? '',
       specialty: map['specialty'] as String? ?? '',
@@ -150,6 +158,7 @@ class AppointmentModel {
     return {
       'patientId': patientId,
       'patientName': patientName,
+      'patientPhone': patientPhone,
       'doctorId': doctorId,
       'doctorName': doctorName,
       'specialty': specialty,
@@ -197,6 +206,7 @@ class AppointmentModel {
       id: id,
       patientId: patientId,
       patientName: patientName,
+      patientPhone: patientPhone,
       doctorId: doctorId,
       doctorName: doctorName,
       specialty: specialty,

@@ -536,5 +536,9 @@
         "type": "String"
       }
     }
+  },
+  "sendWhatsAppConfirmation": "Send WhatsApp confirmation",
+  "@sendWhatsAppConfirmation": {
+    "description": "Button that opens WhatsApp with the booking confirmation already written"
   }
 }
