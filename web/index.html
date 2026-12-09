@@ -38,8 +38,62 @@
 
   <title>Teblix</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Start the app bundle and the canvas engine downloading in parallel, instead of one after the other. -->
+  <link rel="preload" href="main.dart.js" as="script">
+  <script>
+    (function () {
+      var chromium = /Chrome|Chromium|Edg\//.test(navigator.userAgent) && !/OPR\//.test(navigator.userAgent);
+      var link = document.createElement('link');
+      link.rel = 'preload';
+      link.as = 'fetch';
+      link.type = 'application/wasm';
+      link.crossOrigin = 'anonymous';
+      link.href = chromium ? 'canvaskit/chromium/canvaskit.wasm' : 'canvaskit/canvaskit.wasm';
+      document.head.appendChild(link);
+    })();
+  </script>
+
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; background: #0E7C7B; }
+    #teblix-splash {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 14px; background: #0E7C7B; color: #FFFFFF;
+      font-family: Roboto, "Segoe UI", system-ui, -apple-system, sans-serif;
+      transition: opacity 250ms ease;
+    }
+    #teblix-splash img { width: 76px; height: 76px; border-radius: 18px; }
+    #teblix-splash .name { font-size: 22px; font-weight: 600; letter-spacing: .2px; }
+    #teblix-splash .note { font-size: 14px; opacity: .85; }
+    #teblix-splash.hidden { opacity: 0; pointer-events: none; }
+  </style>
 </head>
 <body>
+  <!-- Shown until Flutter paints its first frame, so a slow first load never looks like a dead page. -->
+  <div id="teblix-splash">
+    <img src="icons/Icon-192.png" alt="">
+    <div class="name">Teblix</div>
+    <div class="note" id="teblix-note">Loading&hellip;</div>
+  </div>
+  <script>
+    (function () {
+      var splash = document.getElementById('teblix-splash');
+      function hide() {
+        if (!splash) return;
+        splash.classList.add('hidden');
+        setTimeout(function () { if (splash && splash.parentNode) splash.parentNode.removeChild(splash); }, 300);
+      }
+      window.addEventListener('flutter-first-frame', hide);
+      // The splash stays until the first frame is painted. On a slow connection, say so rather than vanish.
+      setTimeout(function () {
+        var note = document.getElementById('teblix-note');
+        if (note && splash && !splash.classList.contains('hidden')) {
+          note.textContent = 'Still loading - this can take a moment on a slow connection';
+        }
+      }, 15000);
+    })();
+  </script>
   <!--
     You can customize the "flutter_bootstrap.js" script.
     This is useful to provide a custom configuration to the Flutter loader
