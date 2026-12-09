@@ -18,3 +18,5 @@ ios/Runner/GoogleService-Info.plist
 .flutter-plugins-dependencies
 .metadata
 lib/l10n/gen/
+
+.env.web

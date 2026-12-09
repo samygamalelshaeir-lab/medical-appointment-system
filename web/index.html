@@ -40,7 +40,6 @@
   <link rel="manifest" href="manifest.json">
 
   <!-- Start the app bundle and the canvas engine downloading in parallel, instead of one after the other. -->
-  <link rel="preload" href="main.dart.js" as="script">
   <script>
     (function () {
       var chromium = /Chrome|Chromium|Edg\//.test(navigator.userAgent) && !/OPR\//.test(navigator.userAgent);
@@ -70,6 +69,20 @@
   </style>
 </head>
 <body>
+  <script>
+    (function () {
+      if (!('serviceWorker' in navigator)) return;
+      navigator.serviceWorker.getRegistrations().then(function (regs) {
+        if (!regs.length || sessionStorage.getItem('teblix-sw-cleared') === '1') return;
+        sessionStorage.setItem('teblix-sw-cleared', '1');
+        Promise.all(regs.map(function (r) { return r.unregister(); })).then(function () {
+          return caches.keys().then(function (keys) {
+            return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+          });
+        }).then(function () { location.reload(); });
+      });
+    })();
+  </script>
   <!-- Shown until Flutter paints its first frame, so a slow first load never looks like a dead page. -->
   <div id="teblix-splash">
     <img src="icons/Icon-192.png" alt="">
