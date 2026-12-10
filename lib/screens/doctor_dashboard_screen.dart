@@ -122,6 +122,8 @@ class DoctorDashboardScreen extends StatelessWidget {
                   const SizedBox(height: 20),
                   if (doctor != null) ...[
                     _DelayCard(doctor: doctor),
+                    const SizedBox(height: 12),
+                    _QueueCard(doctor: doctor),
                     const SizedBox(height: 16),
                   ],
                   DoctorWaitingListSection(doctorId: user.uid),
@@ -671,6 +673,133 @@ Future<void> _markNoShow(
 /// "I am 30 minutes late" in one tap. The delay is kept on the doctor's own
 /// profile for the day, so every patient still to be seen gets a new turn time
 /// and the dashboard shows it straight away.
+/// The clinic's control over today's line: start the day, call the next
+/// patient as each visit ends, and say how long a visit usually takes.
+///
+/// Patients read these three numbers straight off the doctor's profile, so the
+/// place and the wait they see are the clinic's own count, not a guess.
+class _QueueCard extends StatefulWidget {
+  final DoctorModel doctor;
+
+  const _QueueCard({required this.doctor});
+
+  @override
+  State<_QueueCard> createState() => _QueueCardState();
+}
+
+class _QueueCardState extends State<_QueueCard> {
+  final _service = FirestoreService();
+  bool _busy = false;
+
+  Future<void> _run(Future<void> Function() action) async {
+    final l = AppLocalizations.of(context);
+    setState(() => _busy = true);
+    try {
+      await action();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(friendlyError(e, l))),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final started = widget.doctor.queueDay == dayKey(DateTime.now()) &&
+        widget.doctor.queueServing > 0;
+    final minutes = widget.doctor.averageVisitMinutes;
+
+    return Card(
+      color: started ? scheme.primaryContainer : null,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.linear_scale, color: started ? scheme.onPrimaryContainer : null),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    l.queueTitle,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              started
+                  ? l.queueServing(widget.doctor.queueServing)
+                  : l.queueNotStarted,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: started ? scheme.onPrimaryContainer : null,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                FilledButton.tonal(
+                  onPressed: _busy
+                      ? null
+                      : () => _run(
+                            () => started
+                                ? _service.callNextPatient(widget.doctor)
+                                : _service.startQueue(widget.doctor),
+                          ),
+                  child: _busy
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(started ? l.queueCallNext : l.queueStartDay),
+                ),
+                const Spacer(),
+                IconButton(
+                  onPressed: _busy || minutes <= 5
+                      ? null
+                      : () => _run(
+                            () => _service.setAverageVisitMinutes(
+                              widget.doctor,
+                              minutes - 5,
+                            ),
+                          ),
+                  icon: const Icon(Icons.remove_circle_outline),
+                ),
+                Text('$minutes'),
+                IconButton(
+                  onPressed: _busy || minutes >= 60
+                      ? null
+                      : () => _run(
+                            () => _service.setAverageVisitMinutes(
+                              widget.doctor,
+                              minutes + 5,
+                            ),
+                          ),
+                  icon: const Icon(Icons.add_circle_outline),
+                ),
+              ],
+            ),
+            Text(
+              l.queueAverageLabel(minutes),
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
 class _DelayCard extends StatefulWidget {
   final DoctorModel doctor;
 

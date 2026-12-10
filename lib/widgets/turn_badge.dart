@@ -2,16 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../l10n/gen/app_localizations.dart';
+import '../models/doctor_model.dart';
 import '../services/firestore_service.dart';
+import '../utils/queue_status.dart';
 import '../utils/turn_queue.dart';
 
-/// The patient's own turn: the exact time they are expected and how many
-/// patients are ahead of them.
+/// The patient's own turn: when they are expected, their place in the doctor's
+/// line and, once the clinic has started, roughly how long is left.
 ///
-/// The time is the booked slot plus the delay the doctor recorded for that day,
-/// which the doctor's public profile carries, so it moves as soon as the doctor
-/// taps "I am 30 minutes late". The place in the queue is numbered by the
-/// doctor's app, which is the side that can see the whole queue.
+/// The clinic drives the line from its own app: it starts the day and calls the
+/// next patient as each visit ends. The wait is the patients still ahead times
+/// the average visit the doctor set, so it follows the clinic's real pace
+/// rather than the clock, and it stays silent until the clinic has started.
 class TurnBadge extends StatefulWidget {
   final String doctorId;
   final DateTime dateTime;
@@ -30,38 +32,44 @@ class TurnBadge extends StatefulWidget {
 
 class _TurnBadgeState extends State<TurnBadge> {
   final _service = FirestoreService();
-  int _delay = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadDelay();
-  }
-
-  Future<void> _loadDelay() async {
-    try {
-      final doctor = await _service.doctorOnce(widget.doctorId);
-      if (!mounted || doctor == null) return;
-      setState(() {
-        _delay = delayForDay(
-          delayDate: doctor.delayDate,
-          delayMinutes: doctor.delayMinutes,
-          day: widget.dateTime,
-        );
-      });
-    } catch (_) {
-      // The booked time still stands; the badge shows it without a delay.
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
+    return StreamBuilder<DoctorModel?>(
+      stream: _service.doctorStream(widget.doctorId),
+      builder: (context, snapshot) {
+        final doctor = snapshot.data;
+        final delay = doctor == null
+            ? 0
+            : delayForDay(
+                delayDate: doctor.delayDate,
+                delayMinutes: doctor.delayMinutes,
+                day: widget.dateTime,
+              );
+        final today = dayKey(widget.dateTime) == dayKey(DateTime.now());
+        final status = queueStatusFor(
+          position: widget.position,
+          serving: today && doctor != null && doctor.queueDay == dayKey(DateTime.now())
+              ? doctor.queueServing
+              : 0,
+          averageMinutes: doctor?.averageVisitMinutes ?? 15,
+        );
+        return _badge(context, l, delay, status, today);
+      },
+    );
+  }
+
+  Widget _badge(
+    BuildContext context,
+    AppLocalizations l,
+    int delay,
+    QueueStatus status,
+    bool today,
+  ) {
     final dateFormat = DateFormat.yMMMEd(l.localeName);
     final timeFormat = DateFormat.jm(l.localeName);
-    final turn = widget.dateTime.add(Duration(minutes: _delay));
-    final position = widget.position;
-    final ahead = position > 1 ? position - 1 : 0;
+    final turn = widget.dateTime.add(Duration(minutes: delay));
     final scheme = Theme.of(context).colorScheme;
 
     return Container(
@@ -72,6 +80,7 @@ class _TurnBadgeState extends State<TurnBadge> {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Icon(Icons.schedule, color: scheme.onSecondaryContainer),
           const SizedBox(width: 10),
@@ -89,12 +98,16 @@ class _TurnBadgeState extends State<TurnBadge> {
                     color: scheme.onSecondaryContainer,
                   ),
                 ),
-                if (position > 0) ...[
+                if (status.isNumbered && today) ...[
                   const SizedBox(height: 2),
                   Text(
-                    ahead == 0
-                        ? l.youAreNext
-                        : '${l.yourPlace(position)} · ${l.aheadOfYou(ahead)}',
+                    _line(l, status),
+                    style: TextStyle(color: scheme.onSecondaryContainer),
+                  ),
+                ] else if (status.isNumbered) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    l.yourPlace(status.position),
                     style: TextStyle(color: scheme.onSecondaryContainer),
                   ),
                 ],
@@ -104,5 +117,14 @@ class _TurnBadgeState extends State<TurnBadge> {
         ],
       ),
     );
+  }
+
+  String _line(AppLocalizations l, QueueStatus status) {
+    if (!status.started) return l.patientLineNotStarted(status.position);
+    if (status.isTurn) return l.patientLineTurn;
+    if (status.passed) return l.patientLinePassed;
+    final ahead = l.patientLineAhead(status.position, status.ahead);
+    final wait = status.wait;
+    return wait == null ? ahead : '$ahead · ${l.patientLineWait(wait.inMinutes)}';
   }
 }

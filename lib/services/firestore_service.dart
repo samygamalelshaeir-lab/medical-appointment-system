@@ -402,6 +402,34 @@ class FirestoreService {
     return DoctorModel.fromMap(doc.id, doc.data()!);
   }
 
+  /// Starts [doctor]'s line for today, so patients can see the clinic has
+  /// begun. A day already under way keeps the place it reached.
+  Future<void> startQueue(DoctorModel doctor) async {
+    final today = dayKey(DateTime.now());
+    final started = doctor.queueDay == today && doctor.queueServing > 0;
+    await _doctors.doc(doctor.uid).update({
+      'queueDay': today,
+      'queueServing': started ? doctor.queueServing : 1,
+    });
+  }
+
+  /// Moves [doctor]'s line on to the next patient of the day.
+  Future<void> callNextPatient(DoctorModel doctor) async {
+    final today = dayKey(DateTime.now());
+    final serving = doctor.queueDay == today ? doctor.queueServing : 0;
+    await _doctors.doc(doctor.uid).update({
+      'queueDay': today,
+      'queueServing': serving + 1,
+    });
+  }
+
+  /// Sets how long one visit usually takes for [doctor].
+  Future<void> setAverageVisitMinutes(DoctorModel doctor, int minutes) async {
+    await _doctors.doc(doctor.uid).update({
+      'averageVisitMinutes': minutes < 1 ? 1 : minutes,
+    });
+  }
+
   /// Every slot of [doctorId] on [day], booked or free, in time order.
   Future<List<TimeSlotModel>> slotsForDoctorDay(
     String doctorId,

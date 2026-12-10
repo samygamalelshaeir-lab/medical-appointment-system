@@ -443,6 +443,55 @@
   "yourPlace": "You are number {position} today",
   "aheadOfYou": "{count} ahead of you",
   "youAreNext": "You are next",
+  "queueTitle": "The line today",
+  "queueNotStarted": "The line has not started yet",
+  "queueServing": "Seeing patient number {number}",
+  "@queueServing": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "queueStartDay": "Start the day",
+  "queueCallNext": "Call the next patient",
+  "queueAverageLabel": "A visit usually takes {minutes} minutes",
+  "@queueAverageLabel": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "patientLineNotStarted": "The clinic has not started yet. You are number {position}.",
+  "@patientLineNotStarted": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      }
+    }
+  },
+  "patientLineTurn": "It is your turn now.",
+  "patientLinePassed": "The clinic has moved past your number. Please ask at reception.",
+  "patientLineWait": "About {minutes} minutes to go.",
+  "@patientLineWait": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "patientLineAhead": "You are number {position}, {count} still ahead of you",
+  "@patientLineAhead": {
+    "placeholders": {
+      "position": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "delayOnTimeToday": "On time today",
   "delayRunningLate": "Running {minutes} minutes late today",
   "imLate30": "I am 30 minutes late",

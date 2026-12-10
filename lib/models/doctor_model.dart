@@ -30,6 +30,18 @@ class DoctorModel {
   /// The day [delayMinutes] belongs to, as `yyyy-mm-dd`.
   final String delayDate;
 
+  /// Minutes one visit usually takes, set by the doctor. It is what turns the
+  /// number of patients still ahead into a rough wait.
+  final int averageVisitMinutes;
+
+  /// The day the clinic's line belongs to, as `yyyy-mm-dd`. A place counted
+  /// yesterday does not carry into today.
+  final String queueDay;
+
+  /// The place the clinic is seeing on [queueDay]; 0 when the clinic has not
+  /// started the day.
+  final int queueServing;
+
   /// How many urgent visits the doctor has taken on [urgentDate]. Read by
   /// patients so they know whether an urgent place is still free today.
   final int urgentUsed;
@@ -57,6 +69,9 @@ class DoctorModel {
     this.isVerified = false,
     this.delayMinutes = 0,
     this.delayDate = '',
+    this.averageVisitMinutes = 15,
+    this.queueDay = '',
+    this.queueServing = 0,
     this.urgentUsed = 0,
     this.urgentDate = '',
   });
@@ -80,6 +95,9 @@ class DoctorModel {
       isVerified: map['isVerified'] as bool? ?? false,
       delayMinutes: (map['delayMinutes'] as num?)?.toInt() ?? 0,
       delayDate: map['delayDate'] as String? ?? '',
+      averageVisitMinutes: (map['averageVisitMinutes'] as num?)?.toInt() ?? 15,
+      queueDay: map['queueDay'] as String? ?? '',
+      queueServing: (map['queueServing'] as num?)?.toInt() ?? 0,
       urgentUsed: (map['urgentUsed'] as num?)?.toInt() ?? 0,
       urgentDate: map['urgentDate'] as String? ?? '',
     );
@@ -104,6 +122,9 @@ class DoctorModel {
       'isAvailable': isAvailable,
       'delayMinutes': delayMinutes,
       'delayDate': delayDate,
+      'averageVisitMinutes': averageVisitMinutes,
+      'queueDay': queueDay,
+      'queueServing': queueServing,
       'urgentUsed': urgentUsed,
       'urgentDate': urgentDate,
     };
@@ -125,6 +146,9 @@ class DoctorModel {
     bool? isVerified,
     int? delayMinutes,
     String? delayDate,
+    int? averageVisitMinutes,
+    String? queueDay,
+    int? queueServing,
     int? urgentUsed,
     String? urgentDate,
   }) {
@@ -146,6 +170,9 @@ class DoctorModel {
       isVerified: isVerified ?? this.isVerified,
       delayMinutes: delayMinutes ?? this.delayMinutes,
       delayDate: delayDate ?? this.delayDate,
+      averageVisitMinutes: averageVisitMinutes ?? this.averageVisitMinutes,
+      queueDay: queueDay ?? this.queueDay,
+      queueServing: queueServing ?? this.queueServing,
       urgentUsed: urgentUsed ?? this.urgentUsed,
       urgentDate: urgentDate ?? this.urgentDate,
     );
