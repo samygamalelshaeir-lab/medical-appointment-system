@@ -6,6 +6,7 @@ import '../models/doctor_model.dart';
 import '../models/user_model.dart';
 import '../services/firestore_service.dart';
 import '../utils/constants.dart';
+import '../utils/doctor_search.dart';
 import '../utils/error_messages.dart';
 import '../utils/specialty_labels.dart';
 import '../widgets/clinic_brand.dart';
@@ -161,17 +162,14 @@ class _DoctorsListViewState extends State<_DoctorsListView> {
                   );
                 }
 
-                final query = _searchController.text.trim().toLowerCase();
+                final query = _searchController.text.trim();
                 final doctors = (snapshot.data ?? []).where((doctor) {
                   final matchesSpecialty =
                       _specialty == null || doctor.specialty == _specialty;
                   final matchesAvailability =
                       !_availableOnly || doctor.isAvailable;
-                  final searchable =
-                      '${doctor.name} ${doctor.specialty} ${doctor.clinicName}'
-                          .toLowerCase();
                   final matchesSearch =
-                      query.isEmpty || searchable.contains(query);
+                      DoctorSearch.matchesDoctor(query, doctor, l);
                   return matchesSpecialty &&
                       matchesAvailability &&
                       matchesSearch;
