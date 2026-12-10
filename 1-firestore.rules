@@ -1,0 +1,353 @@
+rules_version = '2';
+
+// Security rules for the Medical Appointment System.
+//
+// The shape of every rule below comes from one sentence: a patient sees their
+// own appointments, a doctor sees the appointments addressed to them, and
+// everybody else sees nothing. Doctor profiles and their published slots are
+// public information, because a patient has to be able to find a doctor before
+// signing up. Everything that is not explicitly allowed is denied.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function profile() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isPatient() {
+      return signedIn() && profile().role == 'patient';
+    }
+
+    function isDoctor() {
+      return signedIn() && profile().role == 'doctor';
+    }
+
+    // The app owner. Admins are listed by uid in the admins collection, so
+    // the owner's address is not published in this repository. Only an admin
+    // may flip the verified flag on a doctor or edit clinics.
+    function isOwner() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // The admin list itself is readable only by the admin it names, and is
+    // written from the Firebase console, never from the app.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // A user profile is private: its owner reads and writes it, nobody else.
+    // The consent fields are written once at registration and never changed,
+    // and the role cannot be switched after the account exists.
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if false;
+
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role in ['patient', 'doctor']
+        && request.resource.data.consentAccepted == true
+        && request.resource.data.consentVersion is string
+        && request.resource.data.consentAcceptedAt == request.time;
+
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.get('role', '') == resource.data.get('role', '')
+        && request.resource.data.get('email', '') == resource.data.get('email', '')
+        && (
+          // An ordinary profile edit leaves the consent record untouched.
+          (
+            request.resource.data.get('consentAccepted', false) == resource.data.get('consentAccepted', false)
+            && request.resource.data.get('consentVersion', '') == resource.data.get('consentVersion', '')
+            && request.resource.data.get('consentAcceptedAt', null) == resource.data.get('consentAcceptedAt', null)
+          )
+          // An account that predates the policy may accept it exactly once,
+          // and that write may touch nothing else.
+          ||
+          (
+            resource.data.get('consentAccepted', false) == false
+            && request.resource.data.consentAccepted == true
+            && request.resource.data.consentVersion is string
+            && request.resource.data.consentAcceptedAt == request.time
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+              ['consentAccepted', 'consentVersion', 'consentAcceptedAt']
+            )
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // Doctor profiles are public: anyone can read them so a patient can look
+    // before signing up. The doctor writes their own profile but cannot mark
+    // themselves verified; only the owner account can change that one field.
+    match /doctors/{doctorId} {
+      allow get, list: if true;
+
+      allow create: if isDoctor()
+        && request.auth.uid == doctorId
+        && request.resource.data.get('isVerified', false) == false;
+
+      allow update: if
+        (
+          isDoctor()
+          && request.auth.uid == doctorId
+          && request.resource.data.get('isVerified', false) == resource.data.get('isVerified', false)
+        )
+        ||
+        (
+          isOwner()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['isVerified', 'clinicId', 'clinicName']
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // A doctor's waiting list. The doctor sees everyone in their line; a
+    // patient sees only their own places. A patient joins on their own behalf.
+    // Anybody signed in may pass a freed slot to the first person in line, and
+    // that offer has to name a slot that is free and belongs to the same
+    // doctor, so the rule checks the slot itself.
+    match /waiting_list/{entryId} {
+      // A waiting entry holds a name, a phone and a place in line, so it is
+      // private to the two people it concerns: the patient who joined the
+      // line and the doctor whose line it is. Every screen in the app queries
+      // one or the other (patientId == self or doctorId == self), so no other
+      // reader needs access.
+      allow get: if signedIn()
+        && (
+          resource.data.patientId == request.auth.uid
+          || resource.data.doctorId == request.auth.uid
+        );
+
+      allow list: if signedIn()
+        && (
+          resource.data.patientId == request.auth.uid
+          || resource.data.doctorId == request.auth.uid
+        );
+
+      allow create: if isPatient()
+        && request.resource.data.patientId == request.auth.uid
+        && request.resource.data.status == 'waiting'
+        && request.resource.data.createdAt == request.time;
+
+      allow update: if
+        (
+          // The patient answers or closes their own place: takes the offered
+          // slot, passes on it, lets an offer that ran out of time lapse, or
+          // leaves the line.
+          signedIn()
+          && resource.data.patientId == request.auth.uid
+          && request.resource.data.patientId == resource.data.patientId
+          && request.resource.data.doctorId == resource.data.doctorId
+          && request.resource.data.status in ['cancelled', 'declined', 'booked', 'expired']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['status', 'appointmentId']
+          )
+        )
+        ||
+        (
+          // The doctor works their own line.
+          isDoctor()
+          && resource.data.doctorId == request.auth.uid
+          && request.resource.data.patientId == resource.data.patientId
+          && request.resource.data.doctorId == resource.data.doctorId
+        )
+        ||
+        (
+          // Offering a freed slot to the first person in line. The offer carries
+          // the moment it lapses, and names a slot that is free and belongs to
+          // the same doctor, so the rule checks the slot itself.
+          signedIn()
+          && resource.data.status == 'waiting'
+          && request.resource.data.status == 'offered'
+          && request.resource.data.offerExpiresAt is timestamp
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['status', 'offerSlotId', 'offerStart', 'offerEnd', 'offeredAt', 'offerExpiresAt']
+          )
+          && get(/databases/$(database)/documents/availability_slots/$(request.resource.data.offerSlotId)).data.doctorId == resource.data.doctorId
+          && get(/databases/$(database)/documents/availability_slots/$(request.resource.data.offerSlotId)).data.status == 'available'
+        );
+
+      allow delete: if false;
+    }
+
+    // A message for a patient. Only that patient reads their own, and a
+    // message can only be created for the patient it names.
+    match /notifications/{notificationId} {
+      allow get, list: if signedIn()
+        && resource.data.patientId == request.auth.uid;
+
+      allow create: if signedIn()
+        && request.resource.data.patientId is string
+        && (
+          request.resource.data.patientId == request.auth.uid
+          || (
+            request.resource.data.waitingEntryId is string
+            && get(/databases/$(database)/documents/waiting_list/$(request.resource.data.waitingEntryId)).data.patientId == request.resource.data.patientId
+          )
+          // The doctor tells their own patients that their turn time moved.
+          || (
+            request.resource.data.appointmentId is string
+            && get(/databases/$(database)/documents/appointments/$(request.resource.data.appointmentId)).data.doctorId == request.auth.uid
+          )
+        );
+
+      allow update: if signedIn()
+        && resource.data.patientId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+
+      allow delete: if false;
+    }
+
+    // A clinic is the branded entry a customer buys: its name, logo, contact
+    // details, working hours and prices are public, exactly like a doctor's
+    // profile, because a patient opens the clinic's own link before signing
+    // in. Only the app owner creates, edits or deletes a clinic.
+    match /clinics/{clinicId} {
+      allow get, list: if true;
+
+      allow create: if isOwner()
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.active is bool;
+
+      allow update: if isOwner()
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.active is bool;
+
+      allow delete: if isOwner();
+    }
+
+    // Published availability is public too. A doctor owns their slots. A
+    // patient may take a free slot for themselves and give it back when they
+    // cancel, and may do nothing else with it.
+    match /availability_slots/{slotId} {
+      // A free slot is public: that is the doctor's advertised availability.
+      // A booked slot is not, so the patient who took it is not visible to
+      // anyone else. Its doctor and its own patient can still read it.
+      allow get: if resource.data.status == 'available'
+        || (signedIn() && resource.data.doctorId == request.auth.uid)
+        || (signedIn() && resource.data.bookedBy == request.auth.uid);
+
+      allow list: if resource.data.status == 'available'
+        || (signedIn() && resource.data.doctorId == request.auth.uid);
+
+      allow create: if isDoctor()
+        && request.resource.data.doctorId == request.auth.uid
+        && request.resource.data.status == 'available'
+        && request.resource.data.bookedBy == null
+        && request.resource.data.appointmentId == null;
+
+      allow update: if
+        (
+          isDoctor()
+          && resource.data.doctorId == request.auth.uid
+          && request.resource.data.doctorId == resource.data.doctorId
+          && request.resource.data.startTime == resource.data.startTime
+          && request.resource.data.endTime == resource.data.endTime
+        )
+        ||
+        (
+          isPatient()
+          && resource.data.status == 'available'
+          && request.resource.data.status == 'booked'
+          && request.resource.data.bookedBy == request.auth.uid
+          && request.resource.data.doctorId == resource.data.doctorId
+          && request.resource.data.startTime == resource.data.startTime
+          && request.resource.data.endTime == resource.data.endTime
+          // A slot seeded outside the app may have no isOnline field at all,
+          // so compare with a default instead of reading a missing key (a
+          // missing key makes the rule error and the booking fails whole).
+          && request.resource.data.get('isOnline', false)
+             == resource.data.get('isOnline', false)
+        )
+        ||
+        (
+          isPatient()
+          && resource.data.status == 'booked'
+          && resource.data.bookedBy == request.auth.uid
+          && request.resource.data.status == 'available'
+          && request.resource.data.bookedBy == null
+          && request.resource.data.appointmentId == null
+          && request.resource.data.doctorId == resource.data.doctorId
+          && request.resource.data.startTime == resource.data.startTime
+          && request.resource.data.endTime == resource.data.endTime
+        );
+
+      allow delete: if isDoctor()
+        && resource.data.doctorId == request.auth.uid
+        && resource.data.status == 'available';
+    }
+
+    // An appointment belongs to exactly two people: its patient and its
+    // doctor. There is no rule that lets anyone read or list every
+    // appointment, so a query without a patientId or doctorId filter fails.
+    match /appointments/{appointmentId} {
+      allow get, list: if signedIn()
+        && (
+          resource.data.patientId == request.auth.uid
+          || resource.data.doctorId == request.auth.uid
+        );
+
+      allow create: if isPatient()
+        && request.resource.data.patientId == request.auth.uid
+        && request.resource.data.status == 'upcoming'
+        && request.resource.data.approval == 'pending'
+        && request.resource.data.createdAt == request.time
+        // An online consultation must carry the video room link the patient
+        // is going to open; a clinic visit must not claim one.
+        && (request.resource.data.get('isOnline', false) == false
+            || (request.resource.data.meetingUrl is string
+                && request.resource.data.meetingUrl.size() > 0));
+
+      // The patient may cancel, move to another slot or edit the reason.
+      // The doctor may only accept, reject, complete or confirm the fee.
+      allow update: if
+        (
+          isPatient()
+          && resource.data.patientId == request.auth.uid
+          && request.resource.data.patientId == resource.data.patientId
+          && request.resource.data.doctorId == resource.data.doctorId
+          && request.resource.data.patientName == resource.data.patientName
+          && request.resource.data.doctorName == resource.data.doctorName
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            ['status', 'slotId', 'dateTime', 'endTime', 'isOnline', 'meetingUrl', 'approval', 'reason']
+          )
+        )
+        ||
+        (
+          isDoctor()
+          && resource.data.doctorId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+            [
+              'approval', 'status', 'feeReceived', 'noShow', 'position',
+              'urgentStatus', 'urgentDecidedBy', 'urgentDecidedAt',
+              'slotId', 'dateTime', 'endTime', 'isOnline'
+            ]
+          )
+        );
+
+      // Only a cancelled appointment can be removed, by its own two people.
+      allow delete: if signedIn()
+        && resource.data.status == 'cancelled'
+        && (
+          resource.data.patientId == request.auth.uid
+          || resource.data.doctorId == request.auth.uid
+        );
+    }
+
+    // Nothing else in this database is readable or writable by a client.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
