@@ -47,8 +47,9 @@ class DoctorSearch {
   }
 
   /// True when [query] matches [doctor] by name, specialty, or clinic. The
-  /// specialty is looked at twice: as it is stored, and as the label [l] shows
-  /// it, because that is the word the patient typed.
+  /// specialty is looked at as it is stored and as it is labelled in every
+  /// language the app speaks, because a patient may type the Arabic word while
+  /// the screen is in English.
   static bool matchesDoctor(
     String query,
     DoctorModel doctor,
@@ -58,8 +59,16 @@ class DoctorSearch {
       doctor.name,
       doctor.clinicName,
       doctor.specialty,
-      specialtyLabel(doctor.specialty, l),
+      ..._labelsOf(doctor.specialty, l),
     ]);
+  }
+
+  static List<String> _labelsOf(String specialty, AppLocalizations current) {
+    final labels = <String>{specialtyLabel(specialty, current)};
+    for (final locale in AppLocalizations.supportedLocales) {
+      labels.add(specialtyLabel(specialty, lookupAppLocalizations(locale)));
+    }
+    return labels.toList();
   }
 
   static bool _wordIn(String word, String haystack) {

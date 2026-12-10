@@ -29,6 +29,11 @@ void main() {
     );
   }
 
+  DoctorModel dentistDoctor() => doctor(
+        name: 'Omar Fathy',
+        specialty: 'Dentistry',
+      );
+
   group('a specialty typed in Arabic finds the doctor', () {
     test('with the article, as the card shows it', () {
       expect(
@@ -60,6 +65,20 @@ void main() {
     test('the stored English specialty still matches', () {
       expect(DoctorSearch.matchesDoctor('cardiology', doctor(), en), isTrue);
       expect(DoctorSearch.matchesDoctor('Cardio', doctor(), ar), isTrue);
+    });
+
+    test('the Arabic word finds the doctor while the screen is in English', () {
+      expect(DoctorSearch.matchesDoctor('قلب', doctor(), en), isTrue);
+      expect(DoctorSearch.matchesDoctor('القلب', doctor(), en), isTrue);
+      expect(
+        DoctorSearch.matchesDoctor('أسنان', dentistDoctor(), en),
+        isTrue,
+      );
+    });
+
+    test('the English word finds the doctor while the screen is in Arabic', () {
+      expect(DoctorSearch.matchesDoctor('cardiology', doctor(), ar), isTrue);
+      expect(DoctorSearch.matchesDoctor('dentistry', dentistDoctor(), ar), isTrue);
     });
 
     test('every specialty in the app is found by its Arabic label', () {
