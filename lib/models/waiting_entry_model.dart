@@ -15,7 +15,7 @@ class WaitingEntryModel {
   final String patientName;
   final String patientPhone;
 
-  /// `waiting`, `offered`, `booked`, `declined` or `cancelled`.
+  /// `waiting`, `offered`, `booked`, `declined`, `expired` or `cancelled`.
   final String status;
   final DateTime? createdAt;
 
@@ -23,6 +23,10 @@ class WaitingEntryModel {
   final DateTime? offerStart;
   final DateTime? offerEnd;
   final DateTime? offeredAt;
+
+  /// The moment the open offer lapses. The slot moves to the next patient in
+  /// line when it passes without an answer.
+  final DateTime? offerExpiresAt;
   final String appointmentId;
 
   const WaitingEntryModel({
@@ -40,6 +44,7 @@ class WaitingEntryModel {
     this.offerStart,
     this.offerEnd,
     this.offeredAt,
+    this.offerExpiresAt,
     this.appointmentId = '',
   });
 
@@ -63,6 +68,7 @@ class WaitingEntryModel {
       offerStart: (map['offerStart'] as Timestamp?)?.toDate(),
       offerEnd: (map['offerEnd'] as Timestamp?)?.toDate(),
       offeredAt: (map['offeredAt'] as Timestamp?)?.toDate(),
+      offerExpiresAt: (map['offerExpiresAt'] as Timestamp?)?.toDate(),
       appointmentId: map['appointmentId'] as String? ?? '',
     );
   }
