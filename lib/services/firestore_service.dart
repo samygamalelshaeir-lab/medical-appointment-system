@@ -11,6 +11,7 @@ import '../utils/constants.dart';
 import '../utils/error_messages.dart';
 import '../utils/meeting_link.dart';
 import '../utils/turn_queue.dart';
+import '../utils/waiting_offer.dart';
 
 class FirestoreService {
   final FirebaseFirestore _firestore;
@@ -140,16 +141,15 @@ class FirestoreService {
             .toList());
   }
 
-  /// The doctor's line: everyone still waiting or holding an offer, in the
-  /// order they joined.
-  Stream<List<WaitingEntryModel>> doctorWaitingEntries(String doctorId) {
+  /// The doctor's line: everyone in it, in the order they joined, including
+  /// the entries that have already been answered.
+  Stream<List<WaitingEntryModel>> doctorWaitingList(String doctorId) {
     return _waiting
         .where('doctorId', isEqualTo: doctorId)
         .orderBy('createdAt')
         .snapshots()
         .map((snapshot) => snapshot.docs
             .map((doc) => WaitingEntryModel.fromMap(doc.id, doc.data()))
-            .where((entry) => entry.isActive)
             .toList());
   }
 
@@ -189,15 +189,23 @@ class FirestoreService {
         .update({'status': AppConstants.waitingStatusCancelled});
   }
 
-  /// Offers a just-freed [slot] to the first patient waiting for [doctorId].
+  /// Offers a just-freed [slot] to the first patient waiting for [doctorId],
+  /// with a deadline to answer it.
   ///
   /// The slot stays free while the offer is open, so a patient who books it
   /// first still wins: the booking itself is the transaction that decides.
-  /// Does nothing when nobody is waiting.
+  /// Does nothing when nobody is waiting, or when the slot starts too soon for
+  /// an offer to be worth making.
   Future<void> offerFreedSlot({
     required String doctorId,
     required TimeSlotModel slot,
   }) async {
+    final expiresAt = WaitingOffer.expiryFor(
+      now: DateTime.now(),
+      slotStart: slot.startTime,
+    );
+    if (expiresAt == null) return;
+
     final snapshot = await _waiting
         .where('doctorId', isEqualTo: doctorId)
         .where('status', isEqualTo: AppConstants.waitingStatusWaiting)
@@ -208,13 +216,13 @@ class FirestoreService {
 
     final doc = snapshot.docs.first;
     final entry = WaitingEntryModel.fromMap(doc.id, doc.data());
-    await _waiting.doc(entry.id).update({
-      'status': AppConstants.waitingStatusOffered,
-      'offerSlotId': slot.id,
-      'offerStart': Timestamp.fromDate(slot.startTime),
-      'offerEnd': Timestamp.fromDate(slot.endTime),
-      'offeredAt': FieldValue.serverTimestamp(),
-    });
+    final offered = await _writeOffer(
+      entry: entry,
+      slot: slot,
+      expiresAt: expiresAt,
+    );
+    if (!offered) return;
+
     await _notifications.add(
       PatientNotificationModel(
         id: '',
@@ -225,8 +233,33 @@ class FirestoreService {
         slotId: slot.id,
         waitingEntryId: entry.id,
         startAt: slot.startTime,
+        expiresAt: expiresAt,
       ).toMap(),
     );
+  }
+
+  /// Writes the offer onto [entry], unless it left the line in the meantime.
+  Future<bool> _writeOffer({
+    required WaitingEntryModel entry,
+    required TimeSlotModel slot,
+    required DateTime expiresAt,
+  }) {
+    final ref = _waiting.doc(entry.id);
+    return _firestore.runTransaction((transaction) async {
+      final current = await transaction.get(ref);
+      if (!current.exists) return false;
+      final status = current.data()!['status'] as String? ?? '';
+      if (status != AppConstants.waitingStatusWaiting) return false;
+      transaction.update(ref, {
+        'status': AppConstants.waitingStatusOffered,
+        'offerSlotId': slot.id,
+        'offerStart': Timestamp.fromDate(slot.startTime),
+        'offerEnd': Timestamp.fromDate(slot.endTime),
+        'offeredAt': FieldValue.serverTimestamp(),
+        'offerExpiresAt': Timestamp.fromDate(expiresAt),
+      });
+      return true;
+    });
   }
 
   /// Books the offered slot for the waiting patient and closes the entry.
@@ -252,12 +285,19 @@ class FirestoreService {
   }
 
   /// Takes the offer held by [entry]: books the slot the offer names.
+  ///
+  /// An offer answered after its deadline is closed instead, and the slot moves
+  /// on to the next patient in line.
   Future<String> acceptWaitingOfferById({
     required UserModel patient,
     required WaitingEntryModel entry,
   }) async {
     if (entry.offerSlotId.isEmpty) {
       throw const AppError(AppErrorKind.slotMissing);
+    }
+    if (WaitingOffer.hasLapsed(entry, DateTime.now())) {
+      await _closeOffer(entry, AppConstants.waitingStatusExpired);
+      throw const AppError(AppErrorKind.offerExpired);
     }
     final doctorDoc = await _firestore
         .collection(AppConstants.doctorsCollection)
@@ -275,18 +315,61 @@ class FirestoreService {
     );
   }
 
-  /// Passes on an offer, and the slot moves to the next patient in line.
-  Future<void> declineWaitingOffer(WaitingEntryModel entry) async {
-    await _waiting
-        .doc(entry.id)
-        .update({'status': AppConstants.waitingStatusDeclined});
-    if (entry.offerSlotId.isEmpty) return;
-    final slotDoc = await _slots.doc(entry.offerSlotId).get();
-    if (!slotDoc.exists) return;
-    final slot = TimeSlotModel.fromMap(slotDoc.id, slotDoc.data()!);
-    if (slot.isAvailable && !slot.isPast) {
-      await offerFreedSlot(doctorId: entry.doctorId, slot: slot);
+  /// Passes on an offer, whether the patient said no or the clinic moved the
+  /// slot to the next person. The slot goes to the next patient in line.
+  Future<void> declineWaitingOffer(WaitingEntryModel entry) {
+    return _closeOffer(entry, AppConstants.waitingStatusDeclined);
+  }
+
+  /// Closes every offer of [doctorId] whose deadline has passed and passes each
+  /// freed slot on to the next patient in line. Returns how many lapsed.
+  ///
+  /// The app runs on the patients' and the clinic's own phones and has no
+  /// server of its own, so the clinic's dashboard sweeps while it is open, and
+  /// an offer answered too late is closed by the answer itself.
+  Future<int> expireDueOffers(String doctorId) async {
+    final snapshot = await _waiting
+        .where('doctorId', isEqualTo: doctorId)
+        .where('status', isEqualTo: AppConstants.waitingStatusOffered)
+        .get();
+    final now = DateTime.now();
+    var lapsed = 0;
+    for (final doc in snapshot.docs) {
+      final entry = WaitingEntryModel.fromMap(doc.id, doc.data());
+      if (!WaitingOffer.hasLapsed(entry, now)) continue;
+      await _closeOffer(entry, AppConstants.waitingStatusExpired);
+      lapsed++;
     }
+    return lapsed;
+  }
+
+  /// Closes [entry]'s open offer as [status] and gives the slot to the next
+  /// patient in line. An entry that is no longer offered is left alone.
+  Future<void> _closeOffer(WaitingEntryModel entry, String status) async {
+    final ref = _waiting.doc(entry.id);
+    final closed = await _firestore.runTransaction((transaction) async {
+      final current = await transaction.get(ref);
+      if (!current.exists) return false;
+      final currentStatus = current.data()!['status'] as String? ?? '';
+      if (currentStatus != AppConstants.waitingStatusOffered) return false;
+      transaction.update(ref, {'status': status});
+      return true;
+    });
+    if (!closed) return;
+    await _offerIfFree(doctorId: entry.doctorId, slotId: entry.offerSlotId);
+  }
+
+  /// The clinic's override: the offer is taken back, the patient keeps their
+  /// place in line, and the slot stays open for anyone to book.
+  Future<void> withdrawOffer(WaitingEntryModel entry) async {
+    await _waiting.doc(entry.id).update({
+      'status': AppConstants.waitingStatusWaiting,
+      'offerSlotId': '',
+      'offerStart': null,
+      'offerEnd': null,
+      'offeredAt': null,
+      'offerExpiresAt': null,
+    });
   }
 
   /// The messages the patient has received, newest first.
