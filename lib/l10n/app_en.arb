@@ -400,6 +400,33 @@
   "noShowBody": "The slot is freed and offered to the first patient on the waiting list.",
   "noShowDone": "Marked as a no-show. The slot went to the waiting list.",
   "errAlreadyWaiting": "You are already on this doctor's waiting list.",
+  "errOfferExpired": "That offer had already run out of time. The slot went to the next patient.",
+  "waitingOfferUntil": "Offered · answer by {time}",
+  "@waitingOfferUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "offerAcceptsBy": "Accept by {time}, or the slot goes to the next patient.",
+  "@offerAcceptsBy": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "offerLapsed": "This offer has run out of time.",
+  "passOfferOn": "Pass to the next patient",
+  "offerPassedToNext": "Passed on. The slot went to the next patient in line.",
+  "withdrawOffer": "Stop offering",
+  "offerWithdrawn": "Offer withdrawn. The slot stays open for anyone to book.",
+  "waitingOutcomesTitle": "Recent waiting-list outcomes",
+  "waitingOutcomeBooked": "Took the slot",
+  "waitingOutcomeDeclined": "Declined",
+  "waitingOutcomeExpired": "No answer in time",
+  "waitingOutcomeCancelled": "Left the list",
   "updatesTitle": "Updates",
   "noUpdates": "No updates yet.",
   "joinWaitingListHint": "No slots open right now? Join the list and we will offer you the next one that frees up.",

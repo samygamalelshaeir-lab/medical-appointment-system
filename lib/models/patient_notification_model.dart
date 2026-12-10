@@ -17,6 +17,9 @@ class PatientNotificationModel {
   final String waitingEntryId;
   final String appointmentId;
   final DateTime? startAt;
+
+  /// For a slot offer: the moment the offer lapses.
+  final DateTime? expiresAt;
   final int position;
   final bool read;
   final DateTime? createdAt;
@@ -31,6 +34,7 @@ class PatientNotificationModel {
     this.waitingEntryId = '',
     this.appointmentId = '',
     this.startAt,
+    this.expiresAt,
     this.position = 0,
     this.read = false,
     this.createdAt,
@@ -47,6 +51,7 @@ class PatientNotificationModel {
       waitingEntryId: map['waitingEntryId'] as String? ?? '',
       appointmentId: map['appointmentId'] as String? ?? '',
       startAt: (map['startAt'] as Timestamp?)?.toDate(),
+      expiresAt: (map['expiresAt'] as Timestamp?)?.toDate(),
       position: (map['position'] as num?)?.toInt() ?? 0,
       read: map['read'] as bool? ?? false,
       createdAt: (map['createdAt'] as Timestamp?)?.toDate(),
@@ -63,6 +68,7 @@ class PatientNotificationModel {
       'waitingEntryId': waitingEntryId,
       'appointmentId': appointmentId,
       'startAt': startAt == null ? null : Timestamp.fromDate(startAt!),
+      'expiresAt': expiresAt == null ? null : Timestamp.fromDate(expiresAt!),
       'position': position,
       'read': read,
       'createdAt': FieldValue.serverTimestamp(),

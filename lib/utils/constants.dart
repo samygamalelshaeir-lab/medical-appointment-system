@@ -37,6 +37,7 @@ class AppConstants {
   static const String waitingStatusOffered = 'offered';
   static const String waitingStatusBooked = 'booked';
   static const String waitingStatusDeclined = 'declined';
+  static const String waitingStatusExpired = 'expired';
   static const String waitingStatusCancelled = 'cancelled';
 
   // The kinds of message a patient can receive.

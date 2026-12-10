@@ -35,7 +35,14 @@ class PatientUpdates extends StatelessWidget {
           notification.position,
         );
       case AppConstants.notificationSlotOffer:
-        return l.slotOfferBody(notification.doctorName, '$day $time');
+        {
+          final offer =
+              l.slotOfferBody(notification.doctorName, '$day $time');
+          final expiresAt = notification.expiresAt;
+          return expiresAt == null
+              ? offer
+              : '$offer ${l.offerAcceptsBy(timeFormat.format(expiresAt))}';
+        }
       case AppConstants.notificationWaitingJoined:
         return l.waitingPosition(notification.position);
       default:

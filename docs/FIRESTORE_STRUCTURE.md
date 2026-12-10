@@ -1,8 +1,9 @@
 # Firestore Structure – P10 Medical Appointment System
 
-The database has four collections. Document IDs are the Firebase
+The database has six collections. Document IDs are the Firebase
 Authentication user ID (`uid`) for `users` and `doctors`, and Firestore
-auto-generated IDs for `availability_slots` and `appointments`.
+auto-generated IDs for `availability_slots`, `appointments`, `waiting_list`
+and `notifications`.
 
 ## 1. `users/{uid}` – account profile (one per registered user)
 
@@ -104,6 +105,44 @@ Example:
 }
 ```
 
+## 5. `waiting_list/{entryId}` – one patient's place in a doctor's line
+
+| Field | Type | Notes |
+|---|---|---|
+| `doctorId` | string | The doctor whose line this is |
+| `doctorName`, `specialty`, `clinicId` | string | Denormalized for display |
+| `patientId`, `patientName`, `patientPhone` | string | Who is standing in line |
+| `status` | string | `waiting`, `offered`, `booked`, `declined`, `expired` or `cancelled` |
+| `createdAt` | timestamp | When they joined; the line is served in this order |
+| `offerSlotId` | string | The freed slot currently offered to them |
+| `offerStart`, `offerEnd` | timestamp | The slot's own times, so the offer reads on its own |
+| `offeredAt` | timestamp | When the offer was written |
+| `offerExpiresAt` | timestamp | When the offer lapses; the slot then goes to the next in line |
+| `appointmentId` | string | The booking they made from the offer |
+
+A freed slot is offered to the first entry with status `waiting`. The offer
+lasts the shorter of 30 minutes and the time left before the appointment minus
+15 minutes, and a slot starting sooner than that is not offered at all. When
+the window passes without an answer, the entry becomes `expired` and the slot
+moves to the next patient; the same happens when they decline.
+
+## 6. `notifications/{notificationId}` – a message for one patient
+
+| Field | Type | Notes |
+|---|---|---|
+| `patientId` | string | The only patient who can read it |
+| `kind` | string | `slot_offer`, `turn_time` or `waiting_joined` |
+| `doctorId`, `doctorName` | string | Who the message is about |
+| `slotId`, `waitingEntryId`, `appointmentId` | string | What it refers to |
+| `startAt` | timestamp | The slot or the new turn time |
+| `expiresAt` | timestamp | For a slot offer, the moment it lapses |
+| `position` | number | Place in line or in the day's queue |
+| `read` | bool | Set by the patient |
+| `createdAt` | timestamp | Server timestamp when written |
+
+Only the facts are stored; the sentence is built in the app in the language
+the patient is reading.
+
 ## Relationships
 
 - `users/{uid}` and `doctors/{uid}` share the same ID for doctor accounts.
@@ -112,6 +151,9 @@ Example:
 - An appointment links one patient, one doctor, and one slot; the slot is
   freed (status back to `available`) when the appointment is cancelled or
   rescheduled, inside the same Firestore transaction.
+- A waiting entry points at the doctor whose line it is and, while an offer is
+  open, at the freed slot it offers. Taking the offer creates an appointment
+  with `source: waiting_list` and closes the entry as `booked`.
 
 ## Indexes
 
@@ -120,6 +162,10 @@ Composite indexes are declared in `firestore.indexes.json`:
 - `availability_slots`: `doctorId` ASC + `startTime` ASC
 - `appointments`: `patientId` ASC + `dateTime` DESC
 - `appointments`: `doctorId` ASC + `dateTime` DESC
+- `waiting_list`: `patientId` ASC + `createdAt` DESC
+- `waiting_list`: `doctorId` ASC + `createdAt` ASC
+- `waiting_list`: `doctorId` ASC + `status` ASC + `createdAt` ASC
+- `notifications`: `patientId` ASC + `createdAt` DESC
 
 ## Security rules summary
 

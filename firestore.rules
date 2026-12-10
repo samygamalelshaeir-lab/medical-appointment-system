@@ -140,12 +140,14 @@ service cloud.firestore {
 
       allow update: if
         (
-          // The patient closes their own place.
+          // The patient answers or closes their own place: takes the offered
+          // slot, passes on it, lets an offer that ran out of time lapse, or
+          // leaves the line.
           signedIn()
           && resource.data.patientId == request.auth.uid
           && request.resource.data.patientId == resource.data.patientId
           && request.resource.data.doctorId == resource.data.doctorId
-          && request.resource.data.status in ['cancelled', 'declined', 'booked']
+          && request.resource.data.status in ['cancelled', 'declined', 'booked', 'expired']
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
             ['status', 'appointmentId']
           )
@@ -160,12 +162,15 @@ service cloud.firestore {
         )
         ||
         (
-          // Offering a freed slot to the first person in line.
+          // Offering a freed slot to the first person in line. The offer carries
+          // the moment it lapses, and names a slot that is free and belongs to
+          // the same doctor, so the rule checks the slot itself.
           signedIn()
           && resource.data.status == 'waiting'
           && request.resource.data.status == 'offered'
+          && request.resource.data.offerExpiresAt is timestamp
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
-            ['status', 'offerSlotId', 'offerStart', 'offerEnd', 'offeredAt']
+            ['status', 'offerSlotId', 'offerStart', 'offerEnd', 'offeredAt', 'offerExpiresAt']
           )
           && get(/databases/$(database)/documents/availability_slots/$(request.resource.data.offerSlotId)).data.doctorId == resource.data.doctorId
           && get(/databases/$(database)/documents/availability_slots/$(request.resource.data.offerSlotId)).data.status == 'available'
