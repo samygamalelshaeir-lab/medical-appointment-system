@@ -1,6 +1,10 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../utils/subscription.dart';
+
 /// One service a clinic offers, with its price in EGP.
 class ClinicServiceItem {
   final String name;
@@ -21,6 +25,9 @@ class ClinicServiceItem {
     );
   }
 
+  /// The fields a clinic edit writes. The subscription is deliberately absent:
+  /// it is set, extended and stopped by the owner from the admin screen only,
+  /// so saving a clinic can never move its end date by accident.
   Map<String, dynamic> toMap() => {
         'name': name,
         'nameAr': nameAr,
@@ -56,6 +63,14 @@ class ClinicModel {
   /// How many urgent visits the clinic takes in one day.
   final int urgentSlotsPerDay;
 
+  /// The day the clinic's paid month ends, or null on a clinic created before
+  /// subscriptions existed. Only the app owner writes it, and only through the
+  /// admin screen; the security rules refuse the field from anyone else.
+  final DateTime? subscriptionEndsAt;
+
+  /// The day the current paid month started.
+  final DateTime? subscriptionStartedAt;
+
   const ClinicModel({
     required this.id,
     required this.name,
@@ -68,6 +83,8 @@ class ClinicModel {
     this.services = const [],
     this.active = true,
     this.urgentSlotsPerDay = 2,
+    this.subscriptionEndsAt,
+    this.subscriptionStartedAt,
   });
 
   factory ClinicModel.fromMap(String id, Map<String, dynamic> map) {
@@ -94,6 +111,8 @@ class ClinicModel {
       services: services,
       active: map['active'] as bool? ?? true,
       urgentSlotsPerDay: (map['urgentSlotsPerDay'] as num?)?.toInt() ?? 2,
+      subscriptionEndsAt: _toDate(map['subscriptionEndsAt']),
+      subscriptionStartedAt: _toDate(map['subscriptionStartedAt']),
     );
   }
 
@@ -113,6 +132,27 @@ class ClinicModel {
   /// The clinic name in the language the app is showing.
   String displayName(bool arabic) =>
       arabic && nameAr.trim().isNotEmpty ? nameAr : name;
+
+  /// Where the clinic's subscription stands at [now].
+  SubscriptionState subscriptionStateAt(DateTime now) =>
+      ClinicSubscription.stateOf(now: now, end: subscriptionEndsAt);
+
+  /// True while patients can still book with this clinic.
+  bool isOpenAt(DateTime now) =>
+      ClinicSubscription.isOpen(now: now, end: subscriptionEndsAt);
+
+  /// Whole days of paid time left at [now], never negative.
+  int daysLeftAt(DateTime now) {
+    final end = subscriptionEndsAt;
+    if (end == null) return 0;
+    return ClinicSubscription.daysLeft(now: now, end: end);
+  }
+
+  static DateTime? _toDate(dynamic value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    return null;
+  }
 
   /// The logo bytes, or null when there is no logo or it cannot be read.
   Uint8List? get logoBytes {

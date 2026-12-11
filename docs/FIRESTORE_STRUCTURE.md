@@ -143,6 +143,32 @@ moves to the next patient; the same happens when they decline.
 Only the facts are stored; the sentence is built in the app in the language
 the patient is reading.
 
+## 7. `clinics/{clinicId}` – one branded clinic and its paid month
+
+| Field | Type | Notes |
+|---|---|---|
+| `name`, `nameAr` | string | Clinic name in English and Arabic |
+| `specialty` | string | One of the specialties list |
+| `address`, `phone`, `hours` | string | Public contact details |
+| `logo` | string | Base64 PNG, kept inside the document |
+| `services` | array | `{name, nameAr, price}` items in EGP |
+| `active` | bool | Whether the clinic's entry link opens |
+| `urgentSlotsPerDay` | number | Urgent visits the clinic takes in a day |
+| `subscriptionStartedAt` | timestamp | When the current paid month started |
+| `subscriptionEndsAt` | timestamp | The day the paid month ends |
+
+The subscription is one paid month per clinic, sold outside the app (Vodafone
+Cash, confirmed by hand). The owner gives a clinic its month from the owner's
+clinic screen; a new clinic starts with one. Only an admin writes these two
+fields, and every write to a clinic already needs the admin account, so a
+clinic cannot extend itself by writing to Firestore directly.
+
+A clinic whose `subscriptionEndsAt` has passed stops taking bookings: the
+security rules refuse the booking on the slot and on the appointment, so the
+check does not depend on the client. Nothing is deleted; the clinic's doctors,
+slots and appointments stay as they are. A clinic with no `subscriptionEndsAt`
+at all predates the subscription and stays open.
+
 ## Relationships
 
 - `users/{uid}` and `doctors/{uid}` share the same ID for doctor accounts.
@@ -172,5 +198,7 @@ Composite indexes are declared in `firestore.indexes.json`:
 `firestore.rules` enforces: users read/edit only their own profile; only the
 owning doctor writes a doctor profile or slots; a patient may book only an
 `available` slot for themselves or free their own booked slot; appointments
-are readable only by their patient and doctor. The database is never left in
+are readable only by their patient and doctor; only an admin writes a clinic
+or moves its subscription end date; and a booking is refused when the doctor's
+clinic is past its paid month. The database is never left in
 open test mode.

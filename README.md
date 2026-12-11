@@ -14,6 +14,7 @@ Checked end to end on the live demo on 8 December 2026: the doctor list, a docto
 - Two roles, chosen at registration: **patient** and **doctor**.
 - A patient browses doctors, filters by specialty or by "available only", opens a profile, picks a free slot and books it with a reason for the visit. Booked appointments can be cancelled or moved to another slot.
 - A doctor edits a public profile (specialty, biography, clinic, address, fee), publishes and deletes availability slots, and confirms, completes or cancels the appointments patients booked.
+- Each clinic runs on a paid month that the app owner switches on by hand from the owner's clinic screen. When the month ends the clinic stops taking bookings and says so in the app, while every slot, appointment and detail it has stays exactly where it is.
 - Protected screens: signed-out users never reach the app shell.
 - Loading, empty and error states on every screen that reads from Firestore, and a confirmation dialog before anything destructive.
 

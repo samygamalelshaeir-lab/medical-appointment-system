@@ -38,6 +38,11 @@ class _BookingScreenState extends State<BookingScreen> {
   bool _urgent = false;
   int _urgentLeft = 0;
 
+  /// Whether the clinic is inside its paid month. Null while that is being
+  /// read; a clinic with no end date recorded, or one whose read failed, is
+  /// left open here because the booking itself re-checks before it writes.
+  bool? _clinicOpen;
+
   /// How the patient will attend. It starts on the slot's own type and, on a
   /// clinic slot, the patient may switch it to an online consultation.
   late VisitMode _mode;
@@ -47,6 +52,25 @@ class _BookingScreenState extends State<BookingScreen> {
     super.initState();
     _mode = BookingMode.defaultForSlot(slotIsOnline: widget.slot.isOnline);
     _loadUrgentPlaces();
+    _loadClinicStatus();
+  }
+
+  /// The clinic stops taking bookings the day its paid month ends. Reading it
+  /// here means the patient sees why before filling the form in.
+  Future<void> _loadClinicStatus() async {
+    if (widget.doctor.clinicId.isEmpty) {
+      if (mounted) setState(() => _clinicOpen = true);
+      return;
+    }
+    try {
+      final clinic =
+          await FirestoreService().clinicOnce(widget.doctor.clinicId);
+      if (!mounted) return;
+      setState(() => _clinicOpen = clinic?.isOpenAt(DateTime.now()) ?? true);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _clinicOpen = true);
+    }
   }
 
   /// How many urgent places the clinic still has for the day of this slot.
@@ -100,6 +124,47 @@ class _BookingScreenState extends State<BookingScreen> {
     final l = AppLocalizations.of(context);
     final dateFormat = DateFormat.yMMMEd(l.localeName);
     final timeFormat = DateFormat.jm(l.localeName);
+
+    if (_clinicOpen == false) {
+      return Scaffold(
+        appBar: AppBar(title: Text(l.confirmBookingTitle)),
+        body: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.lock_outline,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Text(
+                            l.bookingBlockedTitle,
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(l.bookingBlockedBody),
+                    const SizedBox(height: 16),
+                    Text(l.drName(widget.doctor.name)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(title: Text(l.confirmBookingTitle)),

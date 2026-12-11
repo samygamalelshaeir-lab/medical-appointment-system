@@ -14,6 +14,11 @@ class AppConstants {
   /// published in the repository.
   static const String adminsCollection = 'admins';
 
+  /// The number shown to a clinic whose subscription has ended, written the
+  /// way you want it read, for example '+20 10 1234 5678'. Leave it empty and
+  /// the message simply says to contact Teblix, with no number.
+  static const String supportPhone = '+201023376894';
+
   /// Version of the privacy policy and terms a person accepts at sign-up.
   static const String consentVersion = '2026-12-09';
 

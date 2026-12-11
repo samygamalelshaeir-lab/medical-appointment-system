@@ -10,6 +10,7 @@ import '../services/firestore_service.dart';
 import '../utils/error_messages.dart';
 import '../utils/turn_queue.dart';
 import '../widgets/appointment_actions.dart';
+import '../widgets/clinic_subscription_banner.dart';
 import '../widgets/language_toggle.dart';
 import '../widgets/mode_chip.dart';
 import '../utils/constants.dart';
@@ -123,6 +124,8 @@ class DoctorDashboardScreen extends StatelessWidget {
                   if (doctor != null) ...[
                     _DelayCard(doctor: doctor),
                     const SizedBox(height: 16),
+                    if (doctor.clinicId.isNotEmpty)
+                      ClinicSubscriptionBanner(clinicId: doctor.clinicId),
                   ],
                   DoctorWaitingListSection(doctorId: user.uid),
                   const SizedBox(height: 20),

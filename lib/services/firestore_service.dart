@@ -10,6 +10,7 @@ import '../models/waiting_entry_model.dart';
 import '../utils/constants.dart';
 import '../utils/error_messages.dart';
 import '../utils/meeting_link.dart';
+import '../utils/subscription.dart';
 import '../utils/turn_queue.dart';
 import '../utils/waiting_offer.dart';
 
@@ -688,10 +689,76 @@ class FirestoreService {
     });
   }
 
+  /// One clinic, read once. The booking gate uses it to read the end date
+  /// before it lets a patient through.
+  Future<ClinicModel?> clinicOnce(String clinicId) async {
+    if (clinicId.isEmpty) return null;
+    final snapshot = await _clinics.doc(clinicId).get();
+    final data = snapshot.data();
+    if (!snapshot.exists || data == null) return null;
+    return ClinicModel.fromMap(snapshot.id, data);
+  }
+
   /// Adds a clinic and returns its id, which is what the clinic's link uses.
+  ///
+  /// A new clinic starts with one paid month, so a clinic the owner sets up is
+  /// never left running without an end date. From there the admin screen
+  /// extends it or stops it.
   Future<String> createClinic(ClinicModel clinic) async {
-    final ref = await _clinics.add(clinic.toMap());
+    final now = DateTime.now();
+    final ref = await _clinics.add({
+      ...clinic.toMap(),
+      'subscriptionStartedAt': Timestamp.fromDate(now),
+      'subscriptionEndsAt': Timestamp.fromDate(
+        ClinicSubscription.endsAtFor(now),
+      ),
+    });
     return ref.id;
+  }
+
+  /// Gives a clinic one more paid month and returns the new end date.
+  ///
+  /// A clinic that still has days left keeps them, so renewing early never
+  /// costs it a day; a clinic that ran out starts again from today. Only an
+  /// admin can write these two fields, and the security rules say so.
+  Future<DateTime> renewClinicSubscription(ClinicModel clinic) async {
+    final now = DateTime.now();
+    final start = ClinicSubscription.renewalStart(
+      now: now,
+      currentEnd: clinic.subscriptionEndsAt,
+    );
+    final end = ClinicSubscription.endsAtFor(start);
+    await _clinics.doc(clinic.id).set({
+      'subscriptionStartedAt': Timestamp.fromDate(start),
+      'subscriptionEndsAt': Timestamp.fromDate(end),
+    }, SetOptions(merge: true));
+    return end;
+  }
+
+  /// Stops a clinic's subscription now.
+  ///
+  /// Nothing is deleted. The end date moves into the past, so booking stops
+  /// while the clinic's doctors, slots, appointments and details stay exactly
+  /// as they were, and the same screen switches it back on.
+  Future<void> endClinicSubscription(String clinicId) async {
+    final now = DateTime.now();
+    await _clinics.doc(clinicId).set({
+      'subscriptionEndsAt': Timestamp.fromDate(
+        now.subtract(const Duration(minutes: 1)),
+      ),
+    }, SetOptions(merge: true));
+  }
+
+  /// Throws [AppErrorKind.subscriptionEnded] when the doctor's clinic has no
+  /// paid time left. The same check runs in the security rules, so a client
+  /// that skips this call still cannot write a booking.
+  Future<void> ensureClinicOpen(DoctorModel doctor) async {
+    if (doctor.clinicId.isEmpty) return;
+    final clinic = await clinicOnce(doctor.clinicId);
+    if (clinic == null) return;
+    if (!clinic.isOpenAt(DateTime.now())) {
+      throw const AppError(AppErrorKind.subscriptionEnded);
+    }
   }
 
   Future<void> updateClinic(ClinicModel clinic) async {
@@ -842,6 +909,10 @@ class FirestoreService {
     String urgentReason = '',
     bool? online,
   }) async {
+    // A clinic outside its paid month takes no new bookings. A clinic with no
+    // end date recorded predates subscriptions and is left alone.
+    await ensureClinicOpen(doctor);
+
     final slotRef = _slots.doc(slot.id);
     final appointmentRef = _appointments.doc();
     // The patient may ask for an online consultation on a clinic slot. The

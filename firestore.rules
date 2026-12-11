@@ -34,6 +34,38 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
+    // ---- A clinic's paid month -------------------------------------------
+    //
+    // A clinic buys one month at a time from the app owner. The end date lives
+    // on the clinic document as `subscriptionEndsAt`, and only an admin ever
+    // writes it: every write to a clinic below needs isOwner(), so a clinic
+    // cannot extend itself by talking to Firestore directly. The reads here
+    // are what stops a booking at a clinic whose month is over, whatever
+    // client asks for it.
+    function clinicIsOpen(clinicId) {
+      let path = /databases/$(database)/documents/clinics/$(clinicId);
+      return !exists(path)
+        || !('subscriptionEndsAt' in get(path).data)
+        || get(path).data.subscriptionEndsAt == null
+        || get(path).data.subscriptionEndsAt > request.time;
+    }
+
+    // A doctor who belongs to no clinic, or to one that has gone, is not
+    // gated: there is no paid month to run out.
+    function doctorClinicIsOpen(doctorId) {
+      let path = /databases/$(database)/documents/doctors/$(doctorId);
+      return !exists(path)
+        || get(path).data.get('clinicId', '') == ''
+        || clinicIsOpen(get(path).data.get('clinicId', ''));
+    }
+
+    // The end date is a timestamp or absent, never null. A null would read as
+    // "no subscription recorded" and quietly reopen a clinic that was stopped.
+    function subscriptionShape(clinic) {
+      return !('subscriptionEndsAt' in clinic)
+        || clinic.subscriptionEndsAt is timestamp;
+    }
+
     // The admin list itself is readable only by the admin it names, and is
     // written from the Firebase console, never from the app.
     match /admins/{uid} {
@@ -217,12 +249,14 @@ service cloud.firestore {
       allow create: if isOwner()
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
-        && request.resource.data.active is bool;
+        && request.resource.data.active is bool
+        && subscriptionShape(request.resource.data);
 
       allow update: if isOwner()
         && request.resource.data.name is string
         && request.resource.data.name.size() > 0
-        && request.resource.data.active is bool;
+        && request.resource.data.active is bool
+        && subscriptionShape(request.resource.data);
 
       allow delete: if isOwner();
     }
@@ -269,6 +303,8 @@ service cloud.firestore {
           // missing key makes the rule error and the booking fails whole).
           && request.resource.data.get('isOnline', false)
              == resource.data.get('isOnline', false)
+          // The clinic has to be inside its paid month to take a booking.
+          && doctorClinicIsOpen(resource.data.doctorId)
         )
         ||
         (
@@ -307,7 +343,9 @@ service cloud.firestore {
         // is going to open; a clinic visit must not claim one.
         && (request.resource.data.get('isOnline', false) == false
             || (request.resource.data.meetingUrl is string
-                && request.resource.data.meetingUrl.size() > 0));
+                && request.resource.data.meetingUrl.size() > 0))
+        // The clinic has to be inside its paid month to take a booking.
+        && doctorClinicIsOpen(request.resource.data.doctorId);
 
       // The patient may cancel, move to another slot or edit the reason.
       // The doctor may only accept, reject, complete or confirm the fee.

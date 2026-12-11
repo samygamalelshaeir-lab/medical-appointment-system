@@ -33,6 +33,7 @@ enum AppErrorKind {
   cancelFirst,
   alreadyWaiting,
   offerExpired,
+  subscriptionEnded,
   generic,
 }
 
@@ -113,6 +114,8 @@ String _message(AppErrorKind kind, AppLocalizations l) {
       return l.errAlreadyWaiting;
     case AppErrorKind.offerExpired:
       return l.errOfferExpired;
+    case AppErrorKind.subscriptionEnded:
+      return l.errSubscriptionEnded;
     case AppErrorKind.generic:
       return l.errGeneric;
   }
