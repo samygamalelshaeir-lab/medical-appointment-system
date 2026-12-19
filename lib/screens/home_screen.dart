@@ -11,11 +11,11 @@ import '../utils/specialty_labels.dart';
 import '../widgets/clinic_brand.dart';
 import '../widgets/doctor_card.dart';
 import '../widgets/language_toggle.dart';
+import '../widgets/medicine_search_field.dart';
 import '../widgets/state_widgets.dart';
 import '../widgets/waiting_list.dart';
 import 'doctor_details_screen.dart';
 import 'doctors_list_screen.dart';
-import 'medicine_lookup_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   final UserModel user;
@@ -100,7 +100,7 @@ class _HomeViewState extends State<_HomeView> {
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 8),
-          const _MedicineSearchField(),
+          const MedicineSearchField(),
           const SizedBox(height: 4),
           Text(
             l.medicineSearchHelp,
@@ -208,56 +208,6 @@ class _HomeViewState extends State<_HomeView> {
             },
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// The medicine search field on the home screen: type a name, press search,
-/// and the lookup opens with that name already searched.
-class _MedicineSearchField extends StatefulWidget {
-  const _MedicineSearchField();
-
-  @override
-  State<_MedicineSearchField> createState() => _MedicineSearchFieldState();
-}
-
-class _MedicineSearchFieldState extends State<_MedicineSearchField> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _open(String rawQuery) {
-    final query = rawQuery.trim();
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => MedicineLookupScreen(
-          initialQuery: query.isEmpty ? null : query,
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = AppLocalizations.of(context);
-    return TextField(
-      controller: _controller,
-      textInputAction: TextInputAction.search,
-      onSubmitted: _open,
-      decoration: InputDecoration(
-        hintText: l.medicineSearchHint,
-        prefixIcon: const Icon(Icons.medication_outlined),
-        suffixIcon: IconButton(
-          icon: const Icon(Icons.search),
-          tooltip: l.medicineSearchAction,
-          onPressed: () => _open(_controller.text),
-        ),
       ),
     );
   }
