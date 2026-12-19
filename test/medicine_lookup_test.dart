@@ -5,6 +5,7 @@ import 'package:http/testing.dart';
 import 'package:medical_appointment_system/models/medicine_label.dart';
 import 'package:medical_appointment_system/services/medicine_lookup_service.dart';
 import 'package:medical_appointment_system/services/translation_service.dart';
+import 'package:medical_appointment_system/utils/favourites_store.dart';
 import 'package:medical_appointment_system/utils/medicine_aliases.dart';
 import 'package:medical_appointment_system/utils/medicine_text.dart';
 
@@ -324,6 +325,86 @@ void main() {
         expect(chunk.length, lessThanOrEqualTo(120));
       }
       expect(chunks.join(' ').replaceAll(' ', ''), text.replaceAll(' ', ''));
+    });
+  });
+
+  group('FavouritesStore', () {
+    test('saves a medicine once and removes it on the second toggle', () async {
+      const medicine = SavedMedicine(
+        setId: 'set-1',
+        name: 'Metformin',
+        genericName: 'METFORMIN HYDROCHLORIDE',
+      );
+      var items = await FavouritesStore.toggle(medicine);
+      expect(items.any((item) => item.setId == 'set-1'), isTrue);
+
+      items = await FavouritesStore.toggle(medicine);
+      expect(items.any((item) => item.setId == 'set-1'), isFalse);
+    });
+
+    test('keeps the newest medicine first', () async {
+      await FavouritesStore.remove('a');
+      await FavouritesStore.remove('b');
+      await FavouritesStore.toggle(const SavedMedicine(setId: 'a', name: 'A', genericName: ''));
+      final items = await FavouritesStore.toggle(
+        const SavedMedicine(setId: 'b', name: 'B', genericName: ''),
+      );
+      expect(items.first.setId, 'b');
+      await FavouritesStore.remove('a');
+      await FavouritesStore.remove('b');
+    });
+  });
+
+  group('MedicineLookupService.alternativesFor', () {
+    test('returns other brands of the same ingredient and skips the same label', () async {
+      final service = MedicineLookupService(
+        client: MockClient((request) async => http.Response(
+              '{"results":['
+              '{"set_id":"same","indications_and_usage":["x"],"openfda":{"brand_name":["Metformin"]}},'
+              '{"set_id":"other","indications_and_usage":["x"],"openfda":{"brand_name":["Glucophage"]}}'
+              ']}',
+              200,
+            )),
+      );
+      final label = _label(name: 'Metformin', generic: 'METFORMIN HYDROCHLORIDE');
+      final others = await service.alternativesFor(label);
+      expect(others.map((item) => item.name), ['Glucophage']);
+    });
+  });
+
+  group('MedicineLookupService.search with an Arabic name', () {
+    test('resolves the Arabic label to the English ingredient name, then searches by it', () async {
+      final calls = <String>[];
+      final service = MedicineLookupService(
+        client: MockClient((request) async {
+          calls.add(request.url.host);
+          if (request.url.host == 'query.wikidata.org') {
+            return http.Response(
+              '{"results":{"bindings":[{"en":{"type":"literal","value":"metformin"}}]}}',
+              200,
+            );
+          }
+          return http.Response(
+            '{"results":[{"set_id":"s1","indications_and_usage":["x"],'
+            '"openfda":{"generic_name":["METFORMIN HYDROCHLORIDE"],"brand_name":["Glucophage"]}}]}',
+            200,
+          );
+        }),
+      );
+      final outcome = await service.search('ميتفورمين');
+      expect(calls.first, 'query.wikidata.org');
+      expect(outcome.isFound, isTrue);
+      expect(outcome.searchedAs, 'metformin');
+    });
+
+    test('an Arabic name Wikidata does not know stays not found', () async {
+      final service = MedicineLookupService(
+        client: MockClient((request) async =>
+            http.Response('{"results":{"bindings":[]}}', 200)),
+      );
+      final outcome = await service.search('بندول');
+      expect(outcome.isFound, isFalse);
+      expect(outcome.hasError, isFalse);
     });
   });
 }
