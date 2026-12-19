@@ -360,28 +360,134 @@
   "clinicSubscriptionEndedTitle": "اشتراك عيادتك خلص",
   "clinicSubscriptionEndedBody": "المرضى مش هيقدروا يحجزوا مع عيادتك لحد ما يتجدد. مواعيدك وبيانات العيادة كلها زي ما هي. كلم تيبليكس للتجديد.",
   "clinicSubscriptionEndingSoonTitle": "اشتراك عيادتك هينتهي بعد {days} يوم",
-  "@clinicSubscriptionEndingSoonTitle": {"placeholders": {"days": {"type": "int"}}},
+  "@clinicSubscriptionEndingSoonTitle": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "clinicSubscriptionEndingSoonBody": "الحجز هيقف يوم {date} إلا لو اتجدد. كلم تيبليكس للتجديد.",
-  "@clinicSubscriptionEndingSoonBody": {"placeholders": {"date": {"type": "String"}}},
+  "@clinicSubscriptionEndingSoonBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "subscriptionNotSet": "مفيش اشتراك متسجل",
   "subscriptionEndedOn": "خلص يوم {date}",
-  "@subscriptionEndedOn": {"placeholders": {"date": {"type": "String"}}},
+  "@subscriptionEndedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "subscriptionEndsIn": "باقي {days} يوم، وينتهي {date}",
-  "@subscriptionEndsIn": {"placeholders": {"days": {"type": "int"}, "date": {"type": "String"}}},
+  "@subscriptionEndsIn": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "subscriptionActiveUntil": "مفعّل لحد {date}",
-  "@subscriptionActiveUntil": {"placeholders": {"date": {"type": "String"}}},
+  "@subscriptionActiveUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "renewThirtyDays": "تجديد 30 يوم",
   "endSubscription": "إيقاف الاشتراك",
   "endSubscriptionQ": "توقف اشتراك {name}؟",
-  "@endSubscriptionQ": {"placeholders": {"name": {"type": "String"}}},
+  "@endSubscriptionQ": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "endSubscriptionBody": "الحجز هيقف على طول. مفيش حاجة بتتمسح، وتقدر ترجّعه من نفس الشاشة.",
   "subscriptionEndedSnack": "تم إيقاف الاشتراك.",
   "subscriptionRenewed": "اتجدد لحد {date}.",
-  "@subscriptionRenewed": {"placeholders": {"date": {"type": "String"}}},
+  "@subscriptionRenewed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "subscriptionsExpiredSummary": "عيادات اشتراكها خلص: {count}",
-  "@subscriptionsExpiredSummary": {"placeholders": {"count": {"type": "int"}}},
+  "@subscriptionsExpiredSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "subscriptionsEndingSummary": "عيادات هتنتهي خلال 7 أيام: {count}",
-  "@subscriptionsEndingSummary": {"placeholders": {"count": {"type": "int"}}},
+  "@subscriptionsEndingSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "clinicSubscriptionContact": "كلمنا على {number}",
-  "@clinicSubscriptionContact": {"placeholders": {"number": {"type": "String"}}}
+  "@clinicSubscriptionContact": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "medicineGuideTitle": "دليل الأدوية",
+  "medicineGuideSubtitle": "اكتب اسم دواء لتعرف استخداماته وآثاره الجانبية",
+  "medicineSearchHint": "اسم الدواء بالإنجليزية",
+  "medicineSearchHelp": "ابحث بالاسم الجنيس أو التجاري كما هو مكتوب في ملصق الموافقة الأمريكية. القاعدة لا تفهرس الأسماء العربية.",
+  "medicineSearchAction": "بحث",
+  "medicineExamples": "أمثلة:",
+  "medicineSearchPrompt": "اكتب اسم الدواء ثم اضغط بحث.",
+  "medicineLoadFailedTitle": "تعذر الوصول إلى قاعدة الأدوية",
+  "medicineLoadFailed": "قد تكون المشكلة في الاتصال بالإنترنت. حاول مرة أخرى.",
+  "medicineRetry": "إعادة المحاولة",
+  "medicineNotFoundTitle": "لا يوجد دواء بهذا الاسم في قاعدة openFDA",
+  "medicineNotFoundBody": "القاعدة تفهرس ملصقات الموافقة الأمريكية بأسمائها الإنجليزية الرسمية فقط. جرّب الاسم الجنيس بالإنجليزية أو الاسم التجاري كما هو مكتوب على العلبة بالإنجليزية. لا نعرض أقرب نتيجة لأنها قد تكون دواءً آخر.",
+  "medicineSourceLabel": "المصدر: openFDA — ملصقات الموافقة الأمريكية (FDA)",
+  "medicineSourceNote": "النصوص التالية منقولة كما هي من الملصق، دون تلخيص أو تعديل.",
+  "medicineOpenLabel": "فتح الملصق الأصلي",
+  "medicineDisclaimer": "معلومات مرجعية فقط، وليست بديلاً عن رأي الطبيب أو الصيدلي.",
+  "medicineDetailsTitle": "تفاصيل الدواء",
+  "medicineWhatFor": "يُستخدم في",
+  "medicineHowItWorks": "كيف يعمل",
+  "medicineBenefits": "الفوائد ومعلومات المريض",
+  "medicineSideEffects": "الأعراض الجانبية",
+  "medicineWarnings": "تحذيرات",
+  "medicineContraindications": "محظور استخدامه",
+  "medicineDosage": "الجرعة",
+  "medicineInteractions": "تداخلات دوائية",
+  "medicinePregnancy": "الحمل والرضاعة",
+  "medicineGenericName": "الاسم الجنيس: {name}",
+  "medicineManufacturer": "الشركة المصنعة: {name}",
+  "medicinePharmClass": "التصنيف: {name}",
+  "medicineLabelDate": "تاريخ الملصق: {date}",
+  "medicineArabicName": "الاسم العربي: {name}",
+  "medicineArabicNameSource": "من Wikidata، مرتبط بنفس المادة الفعالة.",
+  "medicineArabicNameMissing": "لا يوجد اسم عربي لهذا الدواء في Wikidata، لذلك يظهر الاسم الإنجليزي.",
+  "medicineArabicNameLoading": "جارٍ البحث عن الاسم العربي...",
+  "medicineNoBenefitsSection": "هذا الملصق لا يذكر قسماً منفصلاً للفوائد؛ الفائدة الأساسية موجودة في «يُستخدم في».",
+  "medicineSourceFooter": "البيانات: openFDA (api.fda.gov) — الأسماء العربية: Wikidata.",
+  "medicineClinicalPharmacology": "الفارماكولوجي الإكلينيكي",
+  "medicineAliasUsed": "«{typed}» ليس اسماً تفهرسه القاعدة، فبحثنا بالاسم الذي تعرفه: {searched}",
+  "medicineTranslate": "ترجمة آلية",
+  "medicineTranslating": "جارٍ الترجمة الآلية...",
+  "medicineTranslationFailed": "الترجمة الآلية غير متاحة الآن. النص الإنجليزي فوق كما هو.",
+  "medicineTranslationLabel": "ترجمة آلية من الإنجليزية. النص المعتمد هو النص الإنجليزي أعلاه.",
+  "medicineTranslationEnglishOnly": "الجرعة والتحذيرات تُعرض بالإنجليزية فقط، ولا تُترجم آلياً."
 }
