@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/gen/app_localizations.dart';
 import '../models/medicine_label.dart';
 import '../services/medicine_lookup_service.dart';
 import '../services/translation_service.dart';
+import '../utils/favourites_store.dart';
 import '../utils/medicine_text.dart';
 import '../widgets/language_toggle.dart';
 
@@ -30,6 +32,9 @@ class _MedicineDetailsScreenState extends State<MedicineDetailsScreen> {
   final _translating = <MedicineSectionKind>{};
   final _translationFailed = <MedicineSectionKind>{};
 
+  bool _isSaved = false;
+  List<MedicineLabel> _alternatives = const [];
+
   String? _arabicName;
   bool _isLoadingArabicName = false;
 
@@ -40,6 +45,57 @@ class _MedicineDetailsScreenState extends State<MedicineDetailsScreen> {
       _isLoadingArabicName = true;
       _loadArabicName();
     }
+    _loadSaved();
+    _loadAlternatives();
+  }
+
+  Future<void> _loadSaved() async {
+    final saved = await FavouritesStore.load();
+    if (!mounted) return;
+    setState(() {
+      _isSaved = saved.any((item) => item.setId == widget.label.setId);
+    });
+  }
+
+  Future<void> _toggleSaved() async {
+    final updated = await FavouritesStore.toggle(SavedMedicine(
+      setId: widget.label.setId,
+      name: widget.label.name,
+      genericName: widget.label.genericName,
+    ));
+    if (!mounted) return;
+    final saved = updated.any((item) => item.setId == widget.label.setId);
+    final l = AppLocalizations.of(context);
+    setState(() => _isSaved = saved);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(saved ? l.medicineSaveToast : l.medicineRemoveToast),
+      ),
+    );
+  }
+
+  Future<void> _loadAlternatives() async {
+    final others = await _service.alternativesFor(widget.label);
+    if (!mounted) return;
+    setState(() => _alternatives = others);
+  }
+
+  /// Copies a short summary of this label, so it can be sent to someone.
+  Future<void> _share() async {
+    final l = AppLocalizations.of(context);
+    final label = widget.label;
+    final lines = <String>[
+      label.name,
+      if (label.genericName.isNotEmpty) label.genericName,
+      l.medicineSourceLabel,
+      if (label.dailyMedUrl.isNotEmpty) label.dailyMedUrl,
+      l.medicineDisclaimer,
+    ];
+    await Clipboard.setData(ClipboardData(text: lines.join('\n')));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l.medicineShareCopied)),
+    );
   }
 
   Future<void> _loadArabicName() async {
@@ -79,13 +135,39 @@ class _MedicineDetailsScreenState extends State<MedicineDetailsScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(l.medicineDetailsTitle),
-        actions: const [LanguageToggle()],
+        actions: [
+          IconButton(
+            tooltip: l.medicineSave,
+            icon: Icon(_isSaved ? Icons.bookmark : Icons.bookmark_border),
+            onPressed: _toggleSaved,
+          ),
+          IconButton(
+            tooltip: l.medicineShare,
+            icon: const Icon(Icons.ios_share),
+            onPressed: _share,
+          ),
+          const LanguageToggle(),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
           _HeaderCard(label: label),
           const SizedBox(height: 12),
+          if (_alternatives.isNotEmpty) ...[
+            _AlternativesCard(
+              alternatives: _alternatives,
+              onOpen: (other) {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => MedicineDetailsScreen(label: other),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
+          ],
           _ArabicNameCard(
             isLoading: _isLoadingArabicName,
             arabicName: _arabicName,
@@ -536,6 +618,67 @@ class _SectionCard extends StatelessWidget {
                 style: theme.textTheme.bodySmall,
               ),
             ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Other brands that carry the same active ingredient, with the caveat that
+/// makes them a lead rather than a swap.
+class _AlternativesCard extends StatelessWidget {
+  final List<MedicineLabel> alternatives;
+  final void Function(MedicineLabel) onOpen;
+
+  const _AlternativesCard({required this.alternatives, required this.onOpen});
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.swap_horiz, size: 20, color: theme.colorScheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    l.medicineAlternativesTitle,
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            ...alternatives.map((other) {
+              return InkWell(
+                onTap: () => onOpen(other),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.chevron_right, size: 18),
+                      const SizedBox(width: 6),
+                      Expanded(child: Text(other.name)),
+                      if (other.dosageForm.isNotEmpty)
+                        Text(
+                          other.dosageForm,
+                          style: theme.textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+            const SizedBox(height: 8),
+            Text(l.medicineAlternativesNote, style: theme.textTheme.bodySmall),
           ],
         ),
       ),
