@@ -868,5 +868,37 @@
   "medicineTranslationEnglishOnly": "Dosage and warnings are shown in English only and are not machine translated.",
   "@medicineTranslationEnglishOnly": {
     "description": "Says dosage and warnings are not machine translated."
+  },
+  "medicineSavedTitle": "Saved medicines",
+  "@medicineSavedTitle": {
+    "description": "Heading of the saved medicines list."
+  },
+  "medicineSave": "Save",
+  "@medicineSave": {
+    "description": "Tooltip on the save button."
+  },
+  "medicineSaveToast": "Medicine saved",
+  "@medicineSaveToast": {
+    "description": "Confirmation after saving a medicine."
+  },
+  "medicineRemoveToast": "Removed from saved",
+  "@medicineRemoveToast": {
+    "description": "Confirmation after removing a saved medicine."
+  },
+  "medicineShare": "Share",
+  "@medicineShare": {
+    "description": "Tooltip on the share button."
+  },
+  "medicineShareCopied": "Medicine summary copied",
+  "@medicineShareCopied": {
+    "description": "Confirmation after copying a summary to the clipboard."
+  },
+  "medicineAlternativesTitle": "Other products with the same active ingredient",
+  "@medicineAlternativesTitle": {
+    "description": "Heading of the other brands with the same ingredient."
+  },
+  "medicineAlternativesNote": "Same active ingredient, but strength, form and release can differ. Not a substitute and not an automatic swap: ask the pharmacist.",
+  "@medicineAlternativesNote": {
+    "description": "Caveat under the alternative brands."
   }
 }
