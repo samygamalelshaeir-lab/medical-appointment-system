@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/gen/app_localizations.dart';
 import '../models/medicine_label.dart';
 import '../services/medicine_lookup_service.dart';
+import '../utils/favourites_store.dart';
 import '../utils/medicine_text.dart';
 import '../widgets/language_toggle.dart';
 import '../widgets/state_widgets.dart';
@@ -30,6 +31,7 @@ class _MedicineLookupScreenState extends State<MedicineLookupScreen> {
 
   bool _isSearching = false;
   MedicineSearchOutcome? _outcome;
+  List<SavedMedicine> _saved = const [];
 
   @override
   void initState() {
@@ -39,6 +41,30 @@ class _MedicineLookupScreenState extends State<MedicineLookupScreen> {
       _controller.text = initial;
       WidgetsBinding.instance.addPostFrameCallback((_) => _search(initial));
     }
+    _loadSaved();
+  }
+
+  Future<void> _loadSaved() async {
+    final saved = await FavouritesStore.load();
+    if (!mounted) return;
+    setState(() => _saved = saved);
+  }
+
+  Future<void> _openSaved(SavedMedicine item) async {
+    setState(() => _isSearching = true);
+    final label = await _service.labelForSetId(item.setId);
+    if (!mounted) return;
+    setState(() => _isSearching = false);
+    if (label == null) {
+      _controller.text = item.name;
+      await _search(item.name);
+      return;
+    }
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => MedicineDetailsScreen(label: label)),
+    );
+    _loadSaved();
   }
 
   @override
@@ -137,9 +163,34 @@ class _MedicineLookupScreenState extends State<MedicineLookupScreen> {
 
     final outcome = _outcome;
     if (outcome == null) {
-      return EmptyView(
-        message: l.medicineSearchPrompt,
-        icon: Icons.medication_outlined,
+      if (_saved.isEmpty) {
+        return EmptyView(
+          message: l.medicineSearchPrompt,
+          icon: Icons.medication_outlined,
+        );
+      }
+      return ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          Row(
+            children: [
+              Icon(Icons.bookmark, size: 18, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 8),
+              Text(l.medicineSavedTitle, style: Theme.of(context).textTheme.titleMedium),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ..._saved.map((item) {
+            return ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.medication_outlined),
+              title: Text(item.name),
+              subtitle: item.genericName.isEmpty ? null : Text(item.genericName),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _openSaved(item),
+            );
+          }),
+        ],
       );
     }
 
@@ -210,7 +261,7 @@ class _MedicineLookupScreenState extends State<MedicineLookupScreen> {
               MaterialPageRoute(
                 builder: (_) => MedicineDetailsScreen(label: label),
               ),
-            );
+            ).then((_) => _loadSaved());
           },
         );
       },
