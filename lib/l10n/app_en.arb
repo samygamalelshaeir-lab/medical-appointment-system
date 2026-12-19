@@ -577,28 +577,296 @@
   "clinicSubscriptionEndedTitle": "Your clinic's subscription has ended",
   "clinicSubscriptionEndedBody": "Patients cannot book with your clinic until it is renewed. Your slots, appointments and clinic details are all still here. Contact Teblix to renew.",
   "clinicSubscriptionEndingSoonTitle": "Your clinic's subscription ends in {days} days",
-  "@clinicSubscriptionEndingSoonTitle": {"placeholders": {"days": {"type": "int"}}},
+  "@clinicSubscriptionEndingSoonTitle": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
   "clinicSubscriptionEndingSoonBody": "Booking stops on {date} unless the subscription is renewed. Contact Teblix to renew.",
-  "@clinicSubscriptionEndingSoonBody": {"placeholders": {"date": {"type": "String"}}},
+  "@clinicSubscriptionEndingSoonBody": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "subscriptionNotSet": "No subscription recorded",
   "subscriptionEndedOn": "Ended on {date}",
-  "@subscriptionEndedOn": {"placeholders": {"date": {"type": "String"}}},
+  "@subscriptionEndedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "subscriptionEndsIn": "{days} days left, ends {date}",
-  "@subscriptionEndsIn": {"placeholders": {"days": {"type": "int"}, "date": {"type": "String"}}},
+  "@subscriptionEndsIn": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "subscriptionActiveUntil": "Active until {date}",
-  "@subscriptionActiveUntil": {"placeholders": {"date": {"type": "String"}}},
+  "@subscriptionActiveUntil": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "renewThirtyDays": "Renew 30 days",
   "endSubscription": "End subscription",
   "endSubscriptionQ": "End the subscription for {name}?",
-  "@endSubscriptionQ": {"placeholders": {"name": {"type": "String"}}},
+  "@endSubscriptionQ": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "endSubscriptionBody": "Booking stops immediately. Nothing is deleted, and you can switch it back on from this screen.",
   "subscriptionEndedSnack": "Subscription ended.",
   "subscriptionRenewed": "Renewed until {date}.",
-  "@subscriptionRenewed": {"placeholders": {"date": {"type": "String"}}},
+  "@subscriptionRenewed": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "subscriptionsExpiredSummary": "Clinics out of paid time: {count}",
-  "@subscriptionsExpiredSummary": {"placeholders": {"count": {"type": "int"}}},
+  "@subscriptionsExpiredSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "subscriptionsEndingSummary": "Clinics ending within 7 days: {count}",
-  "@subscriptionsEndingSummary": {"placeholders": {"count": {"type": "int"}}},
+  "@subscriptionsEndingSummary": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "clinicSubscriptionContact": "Call or message us on {number}",
-  "@clinicSubscriptionContact": {"placeholders": {"number": {"type": "String"}}}
+  "@clinicSubscriptionContact": {
+    "placeholders": {
+      "number": {
+        "type": "String"
+      }
+    }
+  },
+  "medicineGuideTitle": "Medicine guide",
+  "@medicineGuideTitle": {
+    "description": "Title of the medicine lookup screen and its entry points."
+  },
+  "medicineGuideSubtitle": "Type a medicine name to see what it treats and its side effects",
+  "@medicineGuideSubtitle": {
+    "description": "One line under the medicine guide entry point."
+  },
+  "medicineSearchHint": "Medicine name in English",
+  "@medicineSearchHint": {
+    "description": "Placeholder inside the medicine search field."
+  },
+  "medicineSearchHelp": "Search the generic or brand name as written in the US approved label. The database does not index Arabic names.",
+  "@medicineSearchHelp": {
+    "description": "Explains what the search covers and that Arabic names are not indexed."
+  },
+  "medicineSearchAction": "Search",
+  "@medicineSearchAction": {
+    "description": "Tooltip on the search icon button."
+  },
+  "medicineExamples": "Examples:",
+  "@medicineExamples": {
+    "description": "Label before the example search chips."
+  },
+  "medicineSearchPrompt": "Type a medicine name and search.",
+  "@medicineSearchPrompt": {
+    "description": "Shown before the first search."
+  },
+  "medicineLoadFailedTitle": "Could not reach the medicine database",
+  "@medicineLoadFailedTitle": {
+    "description": "Title when the lookup request failed."
+  },
+  "medicineLoadFailed": "The connection may have failed. Try again.",
+  "@medicineLoadFailed": {
+    "description": "Body when the lookup request failed."
+  },
+  "medicineRetry": "Try again",
+  "@medicineRetry": {
+    "description": "Retry button."
+  },
+  "medicineNotFoundTitle": "No medicine with that name in openFDA",
+  "@medicineNotFoundTitle": {
+    "description": "Title when the source has nothing under the typed name."
+  },
+  "medicineNotFoundBody": "The database indexes US approved labels under their official English names only. Try the generic name in English, or the brand name exactly as it is printed on the box. No close match is shown, because it could be a different medicine.",
+  "@medicineNotFoundBody": {
+    "description": "Explains why a name may not match, and that no close match is offered."
+  },
+  "medicineSourceLabel": "Source: openFDA — US approved drug labels (FDA)",
+  "@medicineSourceLabel": {
+    "description": "Names the source of the label text, shown on screen."
+  },
+  "medicineSourceNote": "The text below is copied from the label as it is, with no summarising and no edits.",
+  "@medicineSourceNote": {
+    "description": "Says the text is copied from the label unchanged."
+  },
+  "medicineOpenLabel": "Open the original label",
+  "@medicineOpenLabel": {
+    "description": "Opens the label's page on DailyMed."
+  },
+  "medicineDisclaimer": "Reference information only. It is not a substitute for a doctor's or pharmacist's judgement.",
+  "@medicineDisclaimer": {
+    "description": "Visible line saying the screen is reference information only."
+  },
+  "medicineDetailsTitle": "Medicine details",
+  "@medicineDetailsTitle": {
+    "description": "Title of the medicine details screen."
+  },
+  "medicineWhatFor": "What it is used for",
+  "@medicineWhatFor": {
+    "description": "Section heading for indications."
+  },
+  "medicineHowItWorks": "How it works",
+  "@medicineHowItWorks": {
+    "description": "Section heading for the mechanism text."
+  },
+  "medicineBenefits": "Benefits and patient information",
+  "@medicineBenefits": {
+    "description": "Section heading for the patient information text."
+  },
+  "medicineSideEffects": "Side effects",
+  "@medicineSideEffects": {
+    "description": "Section heading for adverse reactions."
+  },
+  "medicineWarnings": "Warnings",
+  "@medicineWarnings": {
+    "description": "Section heading for the boxed warning and warnings."
+  },
+  "medicineContraindications": "Do not use",
+  "@medicineContraindications": {
+    "description": "Section heading for contraindications."
+  },
+  "medicineDosage": "Dosage",
+  "@medicineDosage": {
+    "description": "Section heading for dosage."
+  },
+  "medicineInteractions": "Drug interactions",
+  "@medicineInteractions": {
+    "description": "Section heading for drug interactions."
+  },
+  "medicinePregnancy": "Pregnancy and breastfeeding",
+  "@medicinePregnancy": {
+    "description": "Section heading for pregnancy and nursing."
+  },
+  "medicineGenericName": "Generic name: {name}",
+  "@medicineGenericName": {
+    "description": "Line showing the generic name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "medicineManufacturer": "Manufacturer: {name}",
+  "@medicineManufacturer": {
+    "description": "Line showing the manufacturer.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "medicinePharmClass": "Class: {name}",
+  "@medicinePharmClass": {
+    "description": "Line showing the pharmacological class.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "medicineLabelDate": "Label date: {date}",
+  "@medicineLabelDate": {
+    "description": "Line showing the label's effective date.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "medicineArabicName": "Arabic name: {name}",
+  "@medicineArabicName": {
+    "description": "Arabic name of the medicine, when one exists.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "medicineArabicNameSource": "From Wikidata, matched on the same active ingredient.",
+  "@medicineArabicNameSource": {
+    "description": "Says where the Arabic name came from."
+  },
+  "medicineArabicNameMissing": "Wikidata has no Arabic name for this medicine, so the English name is shown.",
+  "@medicineArabicNameMissing": {
+    "description": "Says there is no Arabic name, so the English one is shown."
+  },
+  "medicineArabicNameLoading": "Looking up the Arabic name...",
+  "@medicineArabicNameLoading": {
+    "description": "Shown while the Arabic name is being looked up."
+  },
+  "medicineNoBenefitsSection": "This label has no separate benefits section; the main benefit is under \"What it is used for\".",
+  "@medicineNoBenefitsSection": {
+    "description": "Note shown when the label has no patient information section."
+  },
+  "medicineSourceFooter": "Data: openFDA (api.fda.gov) — Arabic names: Wikidata.",
+  "@medicineSourceFooter": {
+    "description": "Footer naming both data sources."
+  },
+  "medicineClinicalPharmacology": "Clinical pharmacology",
+  "@medicineClinicalPharmacology": {
+    "description": "Section heading for the label's clinical pharmacology chapter."
+  },
+  "medicineAliasUsed": "\"{typed}\" is not a name the database indexes, so the search used {searched}",
+  "@medicineAliasUsed": {
+    "description": "Says which verified alias name was searched when the typed name had no match.",
+    "placeholders": {
+      "typed": {
+        "type": "String"
+      },
+      "searched": {
+        "type": "String"
+      }
+    }
+  },
+  "medicineTranslate": "Machine translation",
+  "@medicineTranslate": {
+    "description": "Button that asks for a machine translation of one section."
+  },
+  "medicineTranslating": "Translating...",
+  "@medicineTranslating": {
+    "description": "Shown while a section is being translated."
+  },
+  "medicineTranslationFailed": "Machine translation is unavailable right now. The English text above is unchanged.",
+  "@medicineTranslationFailed": {
+    "description": "Shown when the translation service does not answer."
+  },
+  "medicineTranslationLabel": "Automatic translation from English. The English text above is the authoritative one.",
+  "@medicineTranslationLabel": {
+    "description": "Labels the Arabic text as an automatic translation, with the English as authoritative."
+  },
+  "medicineTranslationEnglishOnly": "Dosage and warnings are shown in English only and are not machine translated.",
+  "@medicineTranslationEnglishOnly": {
+    "description": "Says dosage and warnings are not machine translated."
+  }
 }
