@@ -489,5 +489,13 @@
   "medicineTranslating": "جارٍ الترجمة الآلية...",
   "medicineTranslationFailed": "الترجمة الآلية غير متاحة الآن. النص الإنجليزي فوق كما هو.",
   "medicineTranslationLabel": "ترجمة آلية من الإنجليزية. النص المعتمد هو النص الإنجليزي أعلاه.",
-  "medicineTranslationEnglishOnly": "الجرعة والتحذيرات تُعرض بالإنجليزية فقط، ولا تُترجم آلياً."
+  "medicineTranslationEnglishOnly": "الجرعة والتحذيرات تُعرض بالإنجليزية فقط، ولا تُترجم آلياً.",
+  "medicineSavedTitle": "الأدوية المحفوظة",
+  "medicineSave": "حفظ",
+  "medicineSaveToast": "تم حفظ الدواء",
+  "medicineRemoveToast": "تم حذف الدواء من المحفوظة",
+  "medicineShare": "مشاركة",
+  "medicineShareCopied": "تم نسخ ملخص الدواء",
+  "medicineAlternativesTitle": "منتجات تانية بنفس المادة الفعالة",
+  "medicineAlternativesNote": "نفس المادة الفعالة، لكن التركيز والشكل ونوع الإفراز ممكن يختلفوا. مش بديل ومش تبديل تلقائي، اسأل الصيدلي."
 }
