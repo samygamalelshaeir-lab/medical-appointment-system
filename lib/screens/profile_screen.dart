@@ -16,6 +16,7 @@ import '../widgets/state_widgets.dart';
 import 'admin_clinics_screen.dart';
 import 'admin_verify_screen.dart';
 import 'legal_screen.dart';
+import 'medicine_lookup_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   final UserModel user;
@@ -279,6 +280,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Card(
                   child: Column(
                     children: [
+                      ListTile(
+                        leading: const Icon(Icons.medication_outlined),
+                        title: Text(l.medicineGuideTitle),
+                        subtitle: Text(l.medicineGuideSubtitle),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const MedicineLookupScreen(),
+                            ),
+                          );
+                        },
+                      ),
                       ListTile(
                         leading: const Icon(Icons.privacy_tip_outlined),
                         title: Text(l.privacyPolicyTitle),
