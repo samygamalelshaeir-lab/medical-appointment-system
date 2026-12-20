@@ -11,11 +11,11 @@ import '../utils/specialty_labels.dart';
 import '../widgets/clinic_brand.dart';
 import '../widgets/doctor_card.dart';
 import '../widgets/language_toggle.dart';
-import '../widgets/medicine_search_field.dart';
 import '../widgets/state_widgets.dart';
 import '../widgets/waiting_list.dart';
 import 'doctor_details_screen.dart';
 import 'doctors_list_screen.dart';
+import 'medicine_lookup_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   final UserModel user;
@@ -59,7 +59,21 @@ class _HomeViewState extends State<_HomeView> {
       appBar: AppBar(
         title:
             clinic == null ? Text(l.appTitle) : ClinicBrandTitle(clinic: clinic),
-        actions: const [LanguageToggle()],
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.medication_outlined),
+            tooltip: l.medicineGuideTitle,
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const MedicineLookupScreen(),
+                ),
+              );
+            },
+          ),
+          const LanguageToggle(),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
@@ -93,18 +107,6 @@ class _HomeViewState extends State<_HomeView> {
               hintText: l.searchDoctorsHint,
               prefixIcon: const Icon(Icons.search),
             ),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            l.medicineGuideTitle,
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
-          const SizedBox(height: 8),
-          const MedicineSearchField(),
-          const SizedBox(height: 4),
-          Text(
-            l.medicineSearchHelp,
-            style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 28),
           Text(
